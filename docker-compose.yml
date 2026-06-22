@@ -59,6 +59,27 @@ services:
       SOURCE_BASE: "https://raw.githubusercontent.com/Eona-X/mobilityDCAT-AP/HEAD"
       READY_TIMEOUT_S: "120"
 
+  # One-shot loader: PUTs the hub-curated DATEX II EnergyInfrastructure (EV-charging)
+  # SKOS subset into its own Oxigraph named graph, then rebuilds the default graph
+  # as the union of ALL named graphs. Chained AFTER the mobility loader
+  # (service_completed_successfully) so it runs sequentially; the union rebuild is
+  # order-independent and idempotent, so it adds DATEX II on top of mobility without
+  # clobbering it. Exits 0 on success; "restart: no" keeps it from looping.
+  loader-datex-ii:
+    build:
+      context: ./pipelines/load-datex-ii
+    image: eona/loader-datex-ii:dev
+    container_name: eona-loader-datex-ii
+    restart: "no"
+    depends_on:
+      oxigraph:
+        condition: service_started
+      loader-mobility-dcat-ap:
+        condition: service_completed_successfully
+    environment:
+      OXIGRAPH_BASE: "http://oxigraph:7878"
+      READY_TIMEOUT_S: "120"
+
   # Prez — read-only Linked Data API + HTML explorer driven by SPARQL + profiles.
   # ADR-005 fasttrack: provides catalog / vocabulary / concept / class pages and
   # HTML/RDF content negotiation out of the box, pointing at Oxigraph.
@@ -76,7 +97,7 @@ services:
     depends_on:
       oxigraph:
         condition: service_started
-      loader-mobility-dcat-ap:
+      loader-datex-ii:
         condition: service_completed_successfully
     ports:
       - "8000:8000"

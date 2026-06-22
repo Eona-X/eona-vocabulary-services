@@ -35,14 +35,27 @@ def test_catalog_is_listed(fetch_store):
     ), "eona:catalog not listed as dcat:Catalog at /catalogs"
 
 
-def test_collections_lists_eleven_concept_schemes(fetch_store):
-    """All 11 native vocabularies surface as ConceptScheme collections."""
-    store = fetch_store(f"/catalogs/{CATALOG}/collections?limit=50")
+def test_collections_include_mobility_concept_schemes(fetch_store):
+    """All 11 mobilityDCAT-AP vocabularies are present as ConceptScheme collections.
+
+    Asserts a subset, not an exact global count: sibling loaders (DATEX II, etc.)
+    add further schemes to the same shared catalog, so the global ConceptScheme
+    count grows over time. What must hold is that every mobility scheme is still
+    listed.
+    """
+    store = fetch_store(f"/catalogs/{CATALOG}/collections?limit=100")
     n = _count(
         store,
         f"SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE {{ ?s a <{SKOS}ConceptScheme> }}",
     )
-    assert n == len(VOCAB_SCHEMES), f"expected 11 ConceptScheme collections, got {n}"
+    assert n >= len(VOCAB_SCHEMES), (
+        f"expected at least {len(VOCAB_SCHEMES)} ConceptScheme collections, got {n}"
+    )
+    for scheme in VOCAB_SCHEMES:
+        iri = "https://w3id.org/mobilitydcat-ap/" + scheme.split(":", 1)[1]
+        assert _ask(
+            store, f"ASK {{ <{iri}> a <{SKOS}ConceptScheme> }}"
+        ), f"mobility scheme {scheme} missing from collections"
 
 
 @pytest.mark.parametrize("scheme", VOCAB_SCHEMES)
