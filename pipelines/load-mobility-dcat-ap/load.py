@@ -191,14 +191,33 @@ def sparql_update(base: str, update: str) -> None:
         )
 
 
-def rebuild_default_graph(base: str, graph_iris: tuple[str, ...]) -> None:
+def all_named_graphs(base: str) -> tuple[str, ...]:
+    """Every non-empty named graph currently in the store."""
+    q = "SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }"
+    r = requests.get(
+        f"{base}/query",
+        params={"query": q},
+        headers={"Accept": "application/sparql-results+json"},
+        timeout=HTTP_TIMEOUT_S,
+    )
+    r.raise_for_status()
+    return tuple(b["g"]["value"] for b in r.json()["results"]["bindings"])
+
+
+def rebuild_default_graph(base: str) -> None:
     """
-    Drop the default graph, then copy every named graph's contents into it.
-    Idempotent: re-running yields the same union.
+    Drop the default graph, then copy EVERY named graph in the store into it.
+
+    Unioning all named graphs (rather than only this loader's assets) makes the
+    rebuild order-independent and idempotent, so several one-shot loaders — this
+    one plus the DATEX II / NeTEx / crosswalk siblings — can run in sequence and
+    each leaves the default graph as the union of everything loaded so far. Prez
+    only ever reads the default graph, so it must see the cumulative union.
     """
-    LOG.info("rebuilding default graph as union of %d named graphs", len(graph_iris))
+    iris = all_named_graphs(base)
+    LOG.info("rebuilding default graph as union of %d named graphs", len(iris))
     sparql_update(base, "DROP SILENT DEFAULT")
-    for iri in graph_iris:
+    for iri in iris:
         sparql_update(base, f"INSERT {{ ?s ?p ?o }} WHERE {{ GRAPH <{iri}> {{ ?s ?p ?o }} }}")
 
 
@@ -221,7 +240,7 @@ def main() -> int:
         count = graph_size(OXIGRAPH_BASE, asset.graph_iri)
         LOG.info("graph %s now holds %d triples", asset.graph_iri, count)
 
-    rebuild_default_graph(OXIGRAPH_BASE, tuple(a.graph_iri for a in ASSETS))
+    rebuild_default_graph(OXIGRAPH_BASE)
     LOG.info("default graph now holds %d triples", default_graph_size(OXIGRAPH_BASE))
 
     LOG.info("loader done")
