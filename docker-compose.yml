@@ -102,6 +102,29 @@ services:
       OXIGRAPH_BASE: "http://oxigraph:7878"
       READY_TIMEOUT_S: "120"
 
+  # One-shot loader: PUTs the hub-curated NeTEx <-> DATEX II EV-charging crosswalk
+  # (alignment graph) into its own Oxigraph named graph, then rebuilds the default
+  # graph as the union of ALL named graphs. Chained AFTER the NeTEx loader
+  # (service_completed_successfully) so it runs sequentially as the final tail; it
+  # only references the datex/netex concept IRIs (loaded by the earlier siblings),
+  # never redefines them. The union rebuild is order-independent and idempotent, so
+  # it adds the crosswalk on top of mobility + DATEX II + NeTEx without clobbering
+  # them. Exits 0 on success; "restart: no" keeps it from looping.
+  loader-crosswalk-netex-datex:
+    build:
+      context: ./pipelines/load-crosswalk-netex-datex
+    image: eona/loader-crosswalk-netex-datex:dev
+    container_name: eona-loader-crosswalk-netex-datex
+    restart: "no"
+    depends_on:
+      oxigraph:
+        condition: service_started
+      loader-netex:
+        condition: service_completed_successfully
+    environment:
+      OXIGRAPH_BASE: "http://oxigraph:7878"
+      READY_TIMEOUT_S: "120"
+
   # Prez — read-only Linked Data API + HTML explorer driven by SPARQL + profiles.
   # ADR-005 fasttrack: provides catalog / vocabulary / concept / class pages and
   # HTML/RDF content negotiation out of the box, pointing at Oxigraph.
@@ -119,7 +142,7 @@ services:
     depends_on:
       oxigraph:
         condition: service_started
-      loader-netex:
+      loader-crosswalk-netex-datex:
         condition: service_completed_successfully
     ports:
       - "8000:8000"
@@ -172,6 +195,9 @@ services:
         condition: service_started
     environment:
       PREZ_BASE: "http://prez:8000"
+      # Prez does not expose raw SPARQL; the crosswalk test queries the live
+      # Oxigraph endpoint directly to assert both-direction term resolution.
+      OXIGRAPH_BASE: "http://oxigraph:7878"
       READY_TIMEOUT_S: "120"
 
 volumes:
