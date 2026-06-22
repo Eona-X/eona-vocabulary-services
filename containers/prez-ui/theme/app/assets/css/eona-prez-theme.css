@@ -1,0 +1,168 @@
+/* =============================================================
+   EONA-X theme for Prez UI — VENDORED.
+
+   Source of truth: @eona/design-system → src/styles/prez-theme.css
+   (../../eona-design-system). Vendored here because the Prez UI
+   Docker build scaffolds a fresh create-prez-app project from npm
+   and has no access to the local design-system package. If you
+   change the palette, edit it in the design system first, then
+   copy the result back into this file.
+
+   Maps EONA design tokens onto Prez UI's shadcn-vue / Tailwind v4
+   CSS variables. EONA is dark-first → dark palette in :root
+   (default, no flash). Light palette via .light / .light-mode /
+   [data-theme="light"].
+   ============================================================= */
+
+:root {
+    /* ---- EONA raw tokens reused by @layer base ---- */
+    --eona-font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+    --eona-bg-page: linear-gradient(180deg, #050916 0%, #0f1a33 100%);
+    --eona-bg-header: linear-gradient(90deg, #0b1228 0%, #142a52 100%);
+    --eona-shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
+
+    /* ---- shadcn / Prez palette → EONA dark (default) ---- */
+    --background: #0a0f1f;
+    --foreground: #f8fafc;
+
+    --card: rgba(255, 255, 255, 0.05);
+    --card-foreground: #f8fafc;
+
+    --popover: #101a35;
+    --popover-foreground: #f8fafc;
+
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+
+    --secondary: rgba(255, 255, 255, 0.12);
+    --secondary-foreground: #f8fafc;
+
+    /* Prez-specific: header / footer / nav shell */
+    --tertiary: #0b1228;
+    --tertiary-foreground: #f8fafc;
+
+    /* Prez-specific: hyperlinks */
+    --link: #4da6ff;
+    --link-foreground: #90e0ef;
+
+    --muted: rgba(255, 255, 255, 0.05);
+    --muted-foreground: #9fb4d6;
+
+    --accent: #4da6ff;
+    --accent-foreground: #07101f;
+
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+
+    --border: rgba(255, 255, 255, 0.12);
+    --input: rgba(255, 255, 255, 0.18);
+    --ring: #2563eb;
+
+    --chart-1: #4da6ff;
+    --chart-2: #2563eb;
+    --chart-3: #90e0ef;
+    --chart-4: #826eff;
+    --chart-5: #16a34a;
+
+    --radius: 0.75rem; /* eona-radius-lg = 12px */
+
+    /* ---- sidebar ---- */
+    --sidebar: #0b1228;
+    --sidebar-foreground: #f8fafc;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgba(255, 255, 255, 0.08);
+    --sidebar-accent-foreground: #f8fafc;
+    --sidebar-border: rgba(255, 255, 255, 0.12);
+    --sidebar-ring: #2563eb;
+}
+
+/* ============================== Light theme ==============================
+   @nuxtjs/color-mode default classSuffix is "-mode" (.light-mode); also
+   support the bare .light class and [data-theme="light"]. */
+:root.light,
+:root.light-mode,
+:root[data-theme="light"],
+.light,
+.light-mode,
+[data-theme="light"] {
+    --eona-bg-page: linear-gradient(180deg, #eff5fb 0%, #e6edf7 52%, #edf3fa 100%);
+    --eona-bg-header: linear-gradient(90deg, #f8fafc 0%, #e8eef8 100%);
+    --eona-shadow-md: 0 10px 25px rgba(15, 23, 42, 0.12);
+
+    --background: #eff5fb;
+    --foreground: #0f172a;
+
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+
+    --secondary: #eef3ff;
+    --secondary-foreground: #0f172a;
+
+    --tertiary: #f8fafc;
+    --tertiary-foreground: #0f172a;
+
+    --link: #2563eb;
+    --link-foreground: #1d4ed8;
+
+    --muted: #f7f9fd;
+    --muted-foreground: #4b5563;
+
+    --accent: #2563eb;
+    --accent-foreground: #ffffff;
+
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+
+    --border: #d9e3f0;
+    --input: #d2dbe8;
+    --ring: rgba(37, 99, 235, 0.5);
+
+    --sidebar: #f8fafc;
+    --sidebar-foreground: #0f172a;
+    --sidebar-primary: #2563eb;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eef3ff;
+    --sidebar-accent-foreground: #0f172a;
+    --sidebar-border: #d9e3f0;
+    --sidebar-ring: rgba(37, 99, 235, 0.5);
+}
+
+/* shadcn's .dark variant matches the :root default; flag the scheme. */
+.dark,
+.dark-mode {
+    color-scheme: dark;
+}
+
+@layer base {
+    body {
+        font-family: var(--eona-font-family);
+        background: var(--eona-bg-page);
+        background-attachment: fixed;
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    /* EONA gradient shell for header + footer (bg-tertiary in templates) */
+    header.bg-tertiary,
+    footer.bg-tertiary {
+        background: var(--eona-bg-header);
+        box-shadow: var(--eona-shadow-md);
+    }
+
+    a {
+        color: var(--link);
+        transition: color 0.2s ease;
+    }
+
+    a:hover {
+        color: var(--link-foreground);
+    }
+}

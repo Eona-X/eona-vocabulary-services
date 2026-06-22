@@ -27,6 +27,18 @@ WORKDIR /app/prez-ui
 RUN pnpm install
 RUN npm --platform=linux --arch=x64 --libc=musl rebuild sharp
 
+# EONA-X theming overlay. The scaffold extends the prez-ui base layer via Nuxt
+# layers, so dropping same-path files (tailwind.css, nuxt.config.ts,
+# LayoutHeader.vue, ...) over the generated project overrides the defaults.
+# The theme/ tree mirrors the project root; `pnpm generate` below bakes it into
+# the static SPA. Palette source of truth: @eona/design-system prez-theme.css.
+COPY theme/ ./
+
+# Self-hosted Manrope webfont (no runtime CDN). Pulled from the npm registry at
+# build time; @fontsource ships the woff2, which Vite bundles into the SPA so
+# the browser fetches it same-origin. Referenced from nuxt.config.ts css[].
+RUN pnpm add @fontsource/manrope
+
 ENV NUXT_PUBLIC_PREZ_API_ENDPOINT=$NUXT_PUBLIC_PREZ_API_ENDPOINT
 ENV NUXT_PUBLIC_PREZ_AUTO_DETECT_HTML=$NUXT_PUBLIC_PREZ_AUTO_DETECT_HTML
 ENV NUXT_PUBLIC_PREZ_AUTO_DETECT_MARKDOWN=$NUXT_PUBLIC_PREZ_AUTO_DETECT_MARKDOWN
