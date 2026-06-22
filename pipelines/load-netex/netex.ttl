@@ -1,0 +1,73 @@
+# Hub-curated Transmodel/NeTEx-style RDF subset for the EV-charging domain.
+#
+# NeTEx (the CEN Network Timetable Exchange standard, built on the Transmodel
+# conceptual model) is published natively as XML Schema (XSD) and covers public
+# transport network/timetable data — there is no clean, canonical RDF/SKOS
+# serialisation of its data model to mirror, and EV charging is not part of
+# NeTEx core. The EONA-X vocabulary hub therefore curates a small SKOS
+# ConceptScheme covering EV-charging terms in a Transmodel/NeTEx style, modelled
+# as an adjacent subset for the EMDS demo so it is both browsable in Prez and
+# alignable by the later crosswalk (#446) against the DATEX II terms.
+#
+# Loaded (local=True) into its own named graph:
+#   https://vocab.eona-x.eu/netex
+# The scheme IRI doubles as the OGC Records collection so Prez lists the
+# concepts below as `items` under it.
+
+@prefix netex: <https://vocab.eona-x.eu/netex/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# --- Ontology header: version + provenance -------------------------------
+<https://vocab.eona-x.eu/netex> a owl:Ontology ;
+    dcterms:title "NeTEx/Transmodel — EV charging subset (EONA-X hub-curated)" ;
+    dcterms:description "hub-curated Transmodel/NeTEx-style RDF subset for the EV-charging domain (NeTEx proper covers PT network/timetable; EV charging modelled as an adjacent subset for the EMDS demo)." ;
+    dcterms:source "NeTEx (CEN/TS 16614, Transmodel-based) publication (https://netex-cen.eu/) — natively XSD and scoped to PT; this is a curated SKOS rendering of an adjacent EV-charging subset." ;
+    dcterms:creator "EONA-X Vocabulary Hub" ;
+    dcterms:created "2026-06-22"^^xsd:date ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:label "NeTEx/Transmodel — EV charging subset" .
+
+# --- ConceptScheme --------------------------------------------------------
+netex:ev-charging a skos:ConceptScheme ;
+    dcterms:title "NeTEx/Transmodel — EV charging (subset)" ;
+    rdfs:label "NeTEx/Transmodel — EV charging (subset)" ;
+    dcterms:description "EV-charging terms curated in a Transmodel/NeTEx style as an adjacent subset for the EMDS demo." ;
+    skos:hasTopConcept netex:ElectricVehicleChargingEquipment .
+
+# --- Concepts -------------------------------------------------------------
+# These IRIs are the alignable counterparts of the DATEX II terms (see #446):
+#   netex:ElectricVehicleChargingEquipment  <->  datex:ElectricVehicleChargingPoint
+#   netex:availabilityStatus                <->  datex:status
+#   netex:powerRating                       <->  datex:power
+#   netex:connectorStandard                 <->  datex:connectorType
+#   netex:location                          <->  datex:location
+
+netex:ElectricVehicleChargingEquipment a skos:Concept ;
+    skos:inScheme netex:ev-charging ;
+    skos:topConceptOf netex:ev-charging ;
+    skos:prefLabel "Electric Vehicle Charging Equipment"@en ;
+    skos:definition "Equipment, modelled in a Transmodel/NeTEx style, at which an electric vehicle can be connected to charge its battery." .
+
+netex:availabilityStatus a skos:Concept ;
+    skos:inScheme netex:ev-charging ;
+    skos:prefLabel "Availability status"@en ;
+    skos:definition "Operational availability status of electric vehicle charging equipment (e.g. available, occupied, out of service)." .
+
+netex:powerRating a skos:Concept ;
+    skos:inScheme netex:ev-charging ;
+    skos:prefLabel "Power rating (kW)"@en ;
+    skos:definition "The rated electrical power of the charging equipment, expressed in kilowatts." .
+
+netex:connectorStandard a skos:Concept ;
+    skos:inScheme netex:ev-charging ;
+    skos:prefLabel "Connector standard"@en ;
+    skos:definition "The physical connector standard offered by the charging equipment (e.g. Type 2, CCS, CHAdeMO)." .
+
+netex:location a skos:Concept ;
+    skos:inScheme netex:ev-charging ;
+    skos:prefLabel "Location (Transmodel Point/Location)"@en ;
+    skos:definition "The geographic location of the charging equipment, expressed via a Transmodel Point/Location." .

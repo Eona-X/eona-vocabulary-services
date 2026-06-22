@@ -80,6 +80,28 @@ services:
       OXIGRAPH_BASE: "http://oxigraph:7878"
       READY_TIMEOUT_S: "120"
 
+  # One-shot loader: PUTs the hub-curated NeTEx/Transmodel-style EV-charging SKOS
+  # subset into its own Oxigraph named graph, then rebuilds the default graph as
+  # the union of ALL named graphs. Chained AFTER the DATEX II loader
+  # (service_completed_successfully) so it runs sequentially as the new tail; the
+  # union rebuild is order-independent and idempotent, so it adds NeTEx on top of
+  # mobility + DATEX II without clobbering them. Exits 0 on success; "restart: no"
+  # keeps it from looping.
+  loader-netex:
+    build:
+      context: ./pipelines/load-netex
+    image: eona/loader-netex:dev
+    container_name: eona-loader-netex
+    restart: "no"
+    depends_on:
+      oxigraph:
+        condition: service_started
+      loader-datex-ii:
+        condition: service_completed_successfully
+    environment:
+      OXIGRAPH_BASE: "http://oxigraph:7878"
+      READY_TIMEOUT_S: "120"
+
   # Prez — read-only Linked Data API + HTML explorer driven by SPARQL + profiles.
   # ADR-005 fasttrack: provides catalog / vocabulary / concept / class pages and
   # HTML/RDF content negotiation out of the box, pointing at Oxigraph.
@@ -97,7 +119,7 @@ services:
     depends_on:
       oxigraph:
         condition: service_started
-      loader-datex-ii:
+      loader-netex:
         condition: service_completed_successfully
     ports:
       - "8000:8000"
