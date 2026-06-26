@@ -18,7 +18,8 @@
 #
 # Coverage tracks the enriched DATEX II / NeTEx subsets: the original 5 EV-charging
 # pairs plus 4 added for the enriched terms (station, max power at socket, voltage,
-# charging mode), 9 pairs in total.
+# charging mode), 9 concept pairs in total, plus granular connector code-value
+# (plug) alignments between the two connector enumerations.
 
 @prefix align: <https://vocab.eona-x.eu/alignments/> .
 @prefix datex: <https://vocab.eona-x.eu/datex-ii/> .
@@ -97,6 +98,40 @@ netex:nominalVoltage skos:closeMatch datex:voltage .
 datex:chargingMode skos:relatedMatch netex:currentType .
 netex:currentType skos:relatedMatch datex:chargingMode .
 
+# === Connector code-value alignments (enum <-> enum) =======================
+# Granular alignment between the DATEX II connectorType and NeTEx connectorStandard
+# code values, so a specific plug in one vocabulary resolves to its counterpart in
+# the other. exactMatch where the standard is identical (Type 1/2, CCS Combo 1/2,
+# CHAdeMO); closeMatch where NeTEx collapses variants (Type 3A/3C -> type3) or the
+# naming differs (Yazaki is a Type 1 / SAE J1772 implementation). Asserted both
+# directions. Tesla and generic domestic plugs are intentionally left unmapped:
+# NeTEx carries a single generic Tesla plug and region-specific domestic types
+# (E/F/G/J) with no 1:1 DATEX II counterpart (see the note on align:map-connector).
+
+datex:connectorType-iec62196T1 skos:exactMatch netex:connectorStandard-type1 .
+netex:connectorStandard-type1 skos:exactMatch datex:connectorType-iec62196T1 .
+
+datex:connectorType-iec62196T2 skos:exactMatch netex:connectorStandard-type2 .
+netex:connectorStandard-type2 skos:exactMatch datex:connectorType-iec62196T2 .
+
+datex:connectorType-iec62196T1COMBO skos:exactMatch netex:connectorStandard-ccsCombo1Plug .
+netex:connectorStandard-ccsCombo1Plug skos:exactMatch datex:connectorType-iec62196T1COMBO .
+
+datex:connectorType-iec62196T2COMBO skos:exactMatch netex:connectorStandard-ccsCombo2Plug .
+netex:connectorStandard-ccsCombo2Plug skos:exactMatch datex:connectorType-iec62196T2COMBO .
+
+datex:connectorType-chademo skos:exactMatch netex:connectorStandard-CHAdeMO .
+netex:connectorStandard-CHAdeMO skos:exactMatch datex:connectorType-chademo .
+
+datex:connectorType-iec62196T3C skos:closeMatch netex:connectorStandard-type3 .
+netex:connectorStandard-type3 skos:closeMatch datex:connectorType-iec62196T3C .
+
+datex:connectorType-iec62196T3A skos:closeMatch netex:connectorStandard-type3 .
+netex:connectorStandard-type3 skos:closeMatch datex:connectorType-iec62196T3A .
+
+datex:connectorType-yazaki skos:closeMatch netex:connectorStandard-type1 .
+netex:connectorStandard-type1 skos:closeMatch datex:connectorType-yazaki .
+
 # === Per-mapping provenance + closeness rationale (RDF reification) =========
 # One rdf:Statement per pair (reifying the DATEX II -> NeTEx direction), with
 # skos:note (closeness rationale), dcterms:source and dcterms:created. Reification
@@ -143,7 +178,7 @@ align:map-connector a rdf:Statement , skos:Concept ;
     rdf:subject datex:connectorType ;
     rdf:predicate skos:closeMatch ;
     rdf:object netex:connectorStandard ;
-    skos:note "closeMatch: DATEX II frames the connector as a 'type' and NeTEx as a 'standard'; the underlying enumerations (Type 2, CCS, CHAdeMO, ...) overlap heavily but the framings/value sets are not asserted identical, so close rather than exact." ;
+    skos:note "closeMatch: DATEX II frames the connector as a 'type' and NeTEx as a 'standard'; the underlying enumerations (Type 2, CCS, CHAdeMO, ...) overlap heavily but the framings/value sets are not asserted identical, so close rather than exact. The individual code values are aligned one-by-one in the connector code-value block (exact/closeMatch); Tesla and generic domestic plugs have no 1:1 NeTEx counterpart and are left unmapped." ;
     dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
     dcterms:created "2026-06-22"^^xsd:date .
 
