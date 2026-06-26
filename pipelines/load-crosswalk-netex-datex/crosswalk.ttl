@@ -9,12 +9,16 @@
 # Loaded (local=True) into its own named graph:
 #   https://vocab.eona-x.eu/alignments/netex-datex-ii
 #
-# For each of the 5 concept pairs we assert a SKOS match triple in BOTH
-# directions (SKOS match properties are symmetric; the reverse is asserted
-# explicitly for robustness so plain — non-inferencing — SPARQL resolves either
-# way). Each mapping carries per-mapping provenance + a closeness rationale via
-# RDF reification (rdf:Statement). A graph-level alignment resource node carries
+# For each concept pair we assert a SKOS match triple in BOTH directions (SKOS
+# match properties are symmetric; the reverse is asserted explicitly for
+# robustness so plain — non-inferencing — SPARQL resolves either way). Each
+# mapping carries per-mapping provenance + a closeness rationale via RDF
+# reification (rdf:Statement). A graph-level alignment resource node carries
 # dataset-level provenance and links back to the two schemes.
+#
+# Coverage tracks the enriched DATEX II / NeTEx subsets: the original 5 EV-charging
+# pairs plus 4 added for the enriched terms (station, max power at socket, voltage,
+# charging mode), 9 pairs in total.
 
 @prefix align: <https://vocab.eona-x.eu/alignments/> .
 @prefix datex: <https://vocab.eona-x.eu/datex-ii/> .
@@ -44,9 +48,10 @@
     rdfs:label "NeTEx ↔ DATEX II crosswalk (EV-charging)" ;
     dcterms:description "Hub-curated EV-charging (IRVE) crosswalk for the EMDS demo: SKOS alignment between the DATEX II EnergyInfrastructure subset (#433) and the NeTEx/Transmodel-style subset (#445), so a term in one vocabulary resolves to its counterpart in the other." ;
     dcterms:created "2026-06-22"^^xsd:date ;
+    dcterms:modified "2026-06-26"^^xsd:date ;
     dcterms:creator "EONA-X Vocabulary Hub" ;
     dcterms:source "Hub-curated EV-charging crosswalk for the EMDS demo (demo point C); not derived from an upstream NeTEx/DATEX II distribution — DATEX II and NeTEx are published natively as XSD and carry no canonical cross-standard SKOS mapping." ;
-    void:linkPredicate skos:exactMatch , skos:closeMatch ;
+    void:linkPredicate skos:exactMatch , skos:closeMatch , skos:relatedMatch ;
     rdfs:seeAlso <https://vocab.eona-x.eu/datex-ii/energy-infrastructure> ,
                  <https://vocab.eona-x.eu/netex/ev-charging> .
 
@@ -71,13 +76,34 @@ netex:connectorStandard skos:closeMatch datex:connectorType .
 datex:location skos:exactMatch netex:location .
 netex:location skos:exactMatch datex:location .
 
+# Pair 6: station — DATEX II EnergyInfrastructureStation vs NeTEx RechargingStation,
+# both the place grouping charging points/equipment, hence closeMatch.
+datex:EnergyInfrastructureStation skos:closeMatch netex:RechargingStation .
+netex:RechargingStation skos:closeMatch datex:EnergyInfrastructureStation .
+
+# Pair 7: maximum power at socket — same quantity (max deliverable power) but DATEX
+# II expresses kW and NeTEx W, so closeMatch rather than exactMatch.
+datex:maxPowerAtSocket skos:closeMatch netex:maximumChargingPower .
+netex:maximumChargingPower skos:closeMatch datex:maxPowerAtSocket .
+
+# Pair 8: voltage — DATEX II "voltage" vs NeTEx "nominal voltage" of the equipment,
+# closeMatch (near-equivalent, framing differs).
+datex:voltage skos:closeMatch netex:nominalVoltage .
+netex:nominalVoltage skos:closeMatch datex:voltage .
+
+# Pair 9: charging mode vs current type — associative, not equivalence: DATEX II
+# chargingMode (IEC 61851 modes 1-4) and NeTEx currentType (AC/DC) both characterise
+# how charging is delivered but at different granularity, hence relatedMatch.
+datex:chargingMode skos:relatedMatch netex:currentType .
+netex:currentType skos:relatedMatch datex:chargingMode .
+
 # === Per-mapping provenance + closeness rationale (RDF reification) =========
 # One rdf:Statement per pair (reifying the DATEX II -> NeTEx direction), with
 # skos:note (closeness rationale), dcterms:source and dcterms:created. Reification
 # is the most Oxigraph/Prez-compatible way to annotate a triple.
 #
 # Each mapping node is ALSO a skos:Concept skos:inScheme the alignment scheme, so
-# Prez lists the 5 correspondences as browsable `items` under the crosswalk and
+# Prez lists the correspondences as browsable `items` under the crosswalk and
 # each opens a detail page (rationale via skos:note, the two aligned terms via
 # rdf:subject / rdf:object).
 
@@ -130,3 +156,43 @@ align:map-location a rdf:Statement , skos:Concept ;
     skos:note "exactMatch: both denote the geographic location of the charging facility (latitude/longitude resp. Transmodel Point/Location); the same real-world concept, interchangeable." ;
     dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
     dcterms:created "2026-06-22"^^xsd:date .
+
+align:map-station a rdf:Statement , skos:Concept ;
+    skos:inScheme align:netex-datex-ii ;
+    skos:prefLabel "Station ↔ recharging station"@en ;
+    rdf:subject datex:EnergyInfrastructureStation ;
+    rdf:predicate skos:closeMatch ;
+    rdf:object netex:RechargingStation ;
+    skos:note "closeMatch: DATEX II EnergyInfrastructureStation and NeTEx RechargingStation both denote the place that groups the charging points/equipment of a site; near-equivalent groupings, not asserted strictly identical." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-26"^^xsd:date .
+
+align:map-max-power a rdf:Statement , skos:Concept ;
+    skos:inScheme align:netex-datex-ii ;
+    skos:prefLabel "Maximum power at socket ↔ maximum charging power"@en ;
+    rdf:subject datex:maxPowerAtSocket ;
+    rdf:predicate skos:closeMatch ;
+    rdf:object netex:maximumChargingPower ;
+    skos:note "closeMatch: both denote the maximum power the equipment can deliver, but DATEX II expresses it in kilowatts (kW) and NeTEx in watts (W); same quantity, different unit framing, so close rather than exact." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-26"^^xsd:date .
+
+align:map-voltage a rdf:Statement , skos:Concept ;
+    skos:inScheme align:netex-datex-ii ;
+    skos:prefLabel "Voltage ↔ nominal voltage"@en ;
+    rdf:subject datex:voltage ;
+    rdf:predicate skos:closeMatch ;
+    rdf:object netex:nominalVoltage ;
+    skos:note "closeMatch: DATEX II 'voltage' and NeTEx 'nominal voltage' both denote the operating voltage of the charging equipment in volts (V); near-equivalent, framing differs slightly." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-26"^^xsd:date .
+
+align:map-charging-mode a rdf:Statement , skos:Concept ;
+    skos:inScheme align:netex-datex-ii ;
+    skos:prefLabel "Charging mode ↔ current type"@en ;
+    rdf:subject datex:chargingMode ;
+    rdf:predicate skos:relatedMatch ;
+    rdf:object netex:currentType ;
+    skos:note "relatedMatch (associative, not equivalence): DATEX II chargingMode (IEC 61851 modes 1-4, encoding AC/DC plus control) and NeTEx currentType (AC/DC) both characterise how charging is delivered, but at different granularity, so related rather than close or exact." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-26"^^xsd:date .
