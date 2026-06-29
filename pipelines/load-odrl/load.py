@@ -62,16 +62,17 @@ class Asset:
 ASSETS: tuple[Asset, ...] = (
     # The W3C ODRL 2.2 vocabulary: an OWL ontology (classes, properties, plus the
     # SKOS concepts/collections that structure the published spec). The ontology
-    # IRI <http://www.w3.org/ns/odrl/2/> lives inside this graph; the catalog
-    # fragment types that same IRI as a dcat:Resource so Prez surfaces it.
+    # IRI <http://www.w3.org/ns/odrl/2/> lives inside this graph; its skos:Concepts
+    # are linked to the eona:odrl ConceptScheme (see link_concepts_to_scheme) so
+    # Prez lists them as items.
     Asset(
         source_path="odrl.ttl",
         graph_iri="http://www.w3.org/ns/odrl/2",
         content_type="text/turtle",
         local=True,
     ),
-    # Catalog fragment: merges one dcterms:hasPart edge (the ODRL ontology) + its
-    # dcat:Resource title/label + the odrl: vann binding into the shared
+    # Catalog fragment: merges one dcterms:hasPart edge (the eona:odrl scheme) +
+    # its title/label/description + the odrl: vann binding into the shared
     # eona:catalog via the default-graph union. Does NOT redefine the catalog
     # (mobility's catalog.ttl owns that).
     Asset(
@@ -81,6 +82,11 @@ ASSETS: tuple[Asset, ...] = (
         local=True,
     ),
 )
+
+# The ODRL named graph (matches the ontology asset above) and the clean-curie
+# ConceptScheme (declared in catalog-fragment.ttl) the ODRL terms are linked to.
+ODRL_GRAPH = "http://www.w3.org/ns/odrl/2"
+ODRL_SCHEME = "https://vocab.eona-x.eu/odrl"
 
 
 def wait_for_oxigraph(base: str, timeout_s: int) -> None:
@@ -164,6 +170,28 @@ def sparql_update(base: str, update: str) -> None:
         )
 
 
+def link_concepts_to_scheme(base: str, graph_iri: str, scheme_iri: str) -> int:
+    """Add skos:inScheme <scheme> to every skos:Concept in the ODRL graph.
+
+    ODRL ships as an OWL ontology whose terms are typed skos:Concept but carry no
+    skos:inScheme, so Prez's OGC-Records items listing would be empty. Linking the
+    concepts to the clean-curie eona:odrl ConceptScheme makes the vocabulary
+    browsable. The insert is scoped to the ODRL graph; the default-graph rebuild
+    then unions it. Idempotent: the asset PUT replaces the graph first, so re-runs
+    re-insert the same triples without duplication.
+    """
+    skos_in_scheme = "http://www.w3.org/2004/02/skos/core#inScheme"
+    skos_concept = "http://www.w3.org/2004/02/skos/core#Concept"
+    sparql_update(
+        base,
+        f"INSERT {{ GRAPH <{graph_iri}> {{ ?c <{skos_in_scheme}> <{scheme_iri}> }} }} "
+        f"WHERE {{ GRAPH <{graph_iri}> {{ ?c a <{skos_concept}> }} }}",
+    )
+    n = graph_size(base, graph_iri)
+    LOG.info("linked ODRL concepts to scheme %s (graph now %d triples)", scheme_iri, n)
+    return n
+
+
 def all_named_graphs(base: str) -> tuple[str, ...]:
     """Every non-empty named graph currently in the store."""
     q = "SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }"
@@ -217,6 +245,8 @@ def main() -> int:
         put_graph(OXIGRAPH_BASE, asset.graph_iri, asset.content_type, body)
         count = graph_size(OXIGRAPH_BASE, asset.graph_iri)
         LOG.info("graph %s now holds %d triples", asset.graph_iri, count)
+
+    link_concepts_to_scheme(OXIGRAPH_BASE, ODRL_GRAPH, ODRL_SCHEME)
 
     rebuild_default_graph(OXIGRAPH_BASE)
     LOG.info("default graph now holds %d triples", default_graph_size(OXIGRAPH_BASE))
