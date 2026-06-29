@@ -7,6 +7,8 @@ so Prez surfaces ODRL as a browsable collection with its terms as OGC Records
 items. The ontology IRI <http://www.w3.org/ns/odrl/2/> equals the odrl:
 namespace, so its only curie is the empty-localname "odrl:" that Prez cannot
 route as a collection — hence the browsable scheme lives at eona:odrl instead.
+ODRL classes and properties are additionally split into browsable entity
+(eona:odrl-entities) and attribute (eona:odrl-attributes) sub-schemes.
 
 Ontology / term / catalog-membership facts are asserted against the live
 Oxigraph endpoint (like test_crosswalk.py); the browsable collection and its
@@ -50,6 +52,18 @@ ODRL_CORE_TERMS: tuple[str, ...] = (
     f"{ODRL_NS}Duty",
     f"{ODRL_NS}Asset",
 )
+
+# Entity (owl:Class) and attribute (rdf:Property) sub-schemes, with their stable
+# term counts from the bundled ODRL22.ttl, and one sample term of each.
+ODRL_ENTITIES_SCHEME = "https://vocab.eona-x.eu/odrl-entities"
+ODRL_ENTITIES_CURIE = "eona:odrl-entities"
+ODRL_ENTITY_COUNT = 26
+ODRL_SAMPLE_ENTITY = f"{ODRL_NS}Policy"
+
+ODRL_ATTRIBUTES_SCHEME = "https://vocab.eona-x.eu/odrl-attributes"
+ODRL_ATTRIBUTES_CURIE = "eona:odrl-attributes"
+ODRL_ATTRIBUTE_COUNT = 57
+ODRL_SAMPLE_ATTRIBUTE = f"{ODRL_NS}action"
 
 
 # --- live Oxigraph helpers (ontology / term / membership facts) ----------------
@@ -131,6 +145,12 @@ def test_odrl_is_catalog_member():
     assert not _ask(
         f"ASK {{ <{EONA_CATALOG_IRI}> <{DCTERMS}hasPart> <{ODRL_ONTOLOGY}> }}"
     ), "ODRL ontology IRI must not be a direct catalog member"
+    # The entity / attribute sub-schemes are also member collections.
+    for scheme in (ODRL_ENTITIES_SCHEME, ODRL_ATTRIBUTES_SCHEME):
+        assert _ask(
+            f"ASK {{ <{EONA_CATALOG_IRI}> <{DCTERMS}hasPart> <{scheme}> . "
+            f"<{scheme}> a <{SKOS}ConceptScheme> }}"
+        ), f"{scheme} not a ConceptScheme member of eona:catalog"
 
 
 def test_odrl_scheme_is_member_collection_of_catalog(fetch_store):
@@ -167,3 +187,43 @@ def test_odrl_items_list_concepts(fetch_store):
         assert _prez_ask(
             store, f"ASK {{ <{iri}> a <{SKOS}Concept> }}"
         ), f"ODRL scheme items missing concept {iri}"
+
+
+def test_odrl_entities_collection(fetch_store):
+    """The entities sub-scheme lists the ODRL classes, tagged dcterms:type Entity."""
+    store = fetch_store(
+        f"/catalogs/{CATALOG}/collections/{ODRL_ENTITIES_CURIE}/items?limit=500"
+    )
+    n = _count(
+        store, f"SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE {{ ?c a <{SKOS}Concept> }}"
+    )
+    assert n == ODRL_ENTITY_COUNT, (
+        f"expected {ODRL_ENTITY_COUNT} ODRL entities, got {n}"
+    )
+    assert _prez_ask(
+        store, f"ASK {{ <{ODRL_SAMPLE_ENTITY}> a <{SKOS}Concept> }}"
+    ), f"{ODRL_SAMPLE_ENTITY} not listed in the entities collection"
+    # dcterms:type lives on the term itself (Prez's items summary omits it).
+    assert _ask(
+        f'ASK {{ <{ODRL_SAMPLE_ENTITY}> <{DCTERMS}type> "Entity" }}'
+    ), f"{ODRL_SAMPLE_ENTITY} not tagged dcterms:type Entity"
+
+
+def test_odrl_attributes_collection(fetch_store):
+    """The attributes sub-scheme lists the ODRL properties, tagged Attribute."""
+    store = fetch_store(
+        f"/catalogs/{CATALOG}/collections/{ODRL_ATTRIBUTES_CURIE}/items?limit=500"
+    )
+    n = _count(
+        store, f"SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE {{ ?c a <{SKOS}Concept> }}"
+    )
+    assert n == ODRL_ATTRIBUTE_COUNT, (
+        f"expected {ODRL_ATTRIBUTE_COUNT} ODRL attributes, got {n}"
+    )
+    assert _prez_ask(
+        store, f"ASK {{ <{ODRL_SAMPLE_ATTRIBUTE}> a <{SKOS}Concept> }}"
+    ), f"{ODRL_SAMPLE_ATTRIBUTE} not listed in the attributes collection"
+    # dcterms:type lives on the term itself (Prez's items summary omits it).
+    assert _ask(
+        f'ASK {{ <{ODRL_SAMPLE_ATTRIBUTE}> <{DCTERMS}type> "Attribute" }}'
+    ), f"{ODRL_SAMPLE_ATTRIBUTE} not tagged dcterms:type Attribute"

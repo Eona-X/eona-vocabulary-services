@@ -84,9 +84,13 @@ ASSETS: tuple[Asset, ...] = (
 )
 
 # The ODRL named graph (matches the ontology asset above) and the clean-curie
-# ConceptScheme (declared in catalog-fragment.ttl) the ODRL terms are linked to.
+# ConceptSchemes (declared in catalog-fragment.ttl) the ODRL terms are linked to:
+# the full vocabulary plus the entities (owl:Class) and attributes (rdf:Property)
+# sub-schemes.
 ODRL_GRAPH = "http://www.w3.org/ns/odrl/2"
 ODRL_SCHEME = "https://vocab.eona-x.eu/odrl"
+ODRL_ENTITIES_SCHEME = "https://vocab.eona-x.eu/odrl-entities"
+ODRL_ATTRIBUTES_SCHEME = "https://vocab.eona-x.eu/odrl-attributes"
 
 
 def wait_for_oxigraph(base: str, timeout_s: int) -> None:
@@ -192,6 +196,35 @@ def link_concepts_to_scheme(base: str, graph_iri: str, scheme_iri: str) -> int:
     return n
 
 
+def classify_entities_and_attributes(
+    base: str, graph_iri: str, entities_scheme: str, attributes_scheme: str
+) -> None:
+    """Split ODRL terms into browsable entity / attribute sub-schemes.
+
+    ODRL classes (owl:Class) become Entities and properties (rdf:Property) become
+    Attributes — each linked into its sub-scheme via skos:inScheme and tagged
+    dcterms:type so Prez lists and labels them. The split is derived purely from
+    ODRL's own rdf:type; no semantics are invented. Scoped to the ODRL graph and
+    idempotent (the asset PUT replaces the graph before each run).
+    """
+    owl_class = "http://www.w3.org/2002/07/owl#Class"
+    rdf_property = "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property"
+    skos_concept = "http://www.w3.org/2004/02/skos/core#Concept"
+    skos_in_scheme = "http://www.w3.org/2004/02/skos/core#inScheme"
+    dcterms_type = "http://purl.org/dc/terms/type"
+    for rdf_type, scheme, label in (
+        (owl_class, entities_scheme, "Entity"),
+        (rdf_property, attributes_scheme, "Attribute"),
+    ):
+        sparql_update(
+            base,
+            f"INSERT {{ GRAPH <{graph_iri}> {{ "
+            f'?c <{skos_in_scheme}> <{scheme}> ; <{dcterms_type}> "{label}" }} }} '
+            f"WHERE {{ GRAPH <{graph_iri}> {{ ?c a <{rdf_type}> , <{skos_concept}> }} }}",
+        )
+        LOG.info("classified ODRL %ss into %s", label.lower(), scheme)
+
+
 def all_named_graphs(base: str) -> tuple[str, ...]:
     """Every non-empty named graph currently in the store."""
     q = "SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }"
@@ -247,6 +280,9 @@ def main() -> int:
         LOG.info("graph %s now holds %d triples", asset.graph_iri, count)
 
     link_concepts_to_scheme(OXIGRAPH_BASE, ODRL_GRAPH, ODRL_SCHEME)
+    classify_entities_and_attributes(
+        OXIGRAPH_BASE, ODRL_GRAPH, ODRL_ENTITIES_SCHEME, ODRL_ATTRIBUTES_SCHEME
+    )
 
     rebuild_default_graph(OXIGRAPH_BASE)
     LOG.info("default graph now holds %d triples", default_graph_size(OXIGRAPH_BASE))
