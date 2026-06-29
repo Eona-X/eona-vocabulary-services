@@ -36,8 +36,8 @@ NETEX_NS = "https://vocab.eona-x.eu/netex/"
 ALIGNMENT_IRI = "https://vocab.eona-x.eu/alignments/netex-datex-ii"
 ALIGNMENT_TITLE = "NeTEx ↔ DATEX II crosswalk (EV-charging)"
 
-# The 5 curated pairs: (DATEX II IRI, NeTEx IRI). Mirrors crosswalk.ttl and the
-# two TERMS.md files.
+# The 5 core crosswalk-anchor pairs: (DATEX II IRI, NeTEx IRI) that must always
+# resolve in both directions. Mirrors crosswalk.ttl and the two TERMS.md files.
 PAIRS: tuple[tuple[str, str], ...] = (
     (f"{DATEX_NS}ElectricVehicleChargingPoint", f"{NETEX_NS}ElectricVehicleChargingEquipment"),
     (f"{DATEX_NS}status", f"{NETEX_NS}availabilityStatus"),
@@ -45,6 +45,12 @@ PAIRS: tuple[tuple[str, str], ...] = (
     (f"{DATEX_NS}connectorType", f"{NETEX_NS}connectorStandard"),
     (f"{DATEX_NS}location", f"{NETEX_NS}location"),
 )
+
+# Full number of distinct cross-vocabulary matches and per-mapping reified
+# rdf:Statements the enriched crosswalk publishes (incl. connector code-value
+# enum alignments), from the bundled crosswalk.ttl.
+CROSSWALK_PAIR_COUNT = 16
+CROSSWALK_REIFIED_COUNT = 9
 
 # Symmetric SKOS match path: either match predicate, in either direction.
 _MATCH_PP = f"(<{SKOS}exactMatch>|<{SKOS}closeMatch>)"
@@ -123,8 +129,8 @@ def test_netex_to_datex_resolves():
         )
 
 
-def test_all_five_pairs_present():
-    """Exactly the 5 curated cross-vocabulary matches exist (symmetric counts as one)."""
+def test_all_pairs_present():
+    """All published cross-vocabulary matches exist (symmetric counts as one)."""
     rows = _select(
         f"SELECT (COUNT(DISTINCT ?d) AS ?n) WHERE {{ "
         f"?d {_MATCH_PP} ?x . "
@@ -132,12 +138,14 @@ def test_all_five_pairs_present():
         f"FILTER(STRSTARTS(STR(?x), '{NETEX_NS}')) }}"
     )
     n = int(rows[0]["n"]["value"])
-    assert n == len(PAIRS), f"expected {len(PAIRS)} matched DATEX II terms, got {n}"
+    assert n == CROSSWALK_PAIR_COUNT, (
+        f"expected {CROSSWALK_PAIR_COUNT} matched DATEX II terms, got {n}"
+    )
 
 
 def test_per_mapping_reified_annotations_present():
     """At least one reified rdf:Statement carries skos:note + dcterms:source, and
-    every one of the 5 reified mappings is annotated."""
+    every reified mapping is fully annotated."""
     assert _ask(
         f"ASK {{ ?s a <{RDF}Statement> ; <{SKOS}note> ?note ; <{DCTERMS}source> ?src }}"
     ), "no reified mapping with skos:note + dcterms:source found"
@@ -151,8 +159,8 @@ def test_per_mapping_reified_annotations_present():
         f"FILTER(STRSTARTS(STR(?obj), '{NETEX_NS}')) }}"
     )
     n = int(rows[0]["n"]["value"])
-    assert n == len(PAIRS), (
-        f"expected {len(PAIRS)} fully-annotated reified mappings, got {n}"
+    assert n == CROSSWALK_REIFIED_COUNT, (
+        f"expected {CROSSWALK_REIFIED_COUNT} fully-annotated reified mappings, got {n}"
     )
 
 
