@@ -4,8 +4,8 @@ over Oxigraph (issue #445).
 
 Same black-box style as test_datex_ii.py: fetch a live Prez response as Turtle,
 parse it with pyoxigraph, assert via SPARQL. Verifies the NeTEx SKOS scheme is a
-browsable collection under eona:catalog and that its five curated concepts
-surface as OGC Records items.
+browsable collection under eona:catalog and that its curated concepts surface
+as OGC Records items.
 """
 
 from __future__ import annotations
@@ -24,14 +24,19 @@ NETEX_SCHEME_TITLE = "NeTEx/Transmodel — EV charging (subset)"
 # catalog-fragment.ttl.
 NETEX_SCHEME_CURIE = "netex:ev-charging"
 
-# The five curated concept IRIs (mirror pipelines/load-netex/TERMS.md).
-NETEX_CONCEPTS: tuple[str, ...] = (
+# The core crosswalk-anchor concept IRIs that must always be present (mirror
+# pipelines/load-netex/TERMS.md). The enriched scheme holds more concepts;
+# NETEX_CONCEPT_COUNT is the full count published in the bundled netex.ttl.
+NETEX_CORE_CONCEPTS: tuple[str, ...] = (
     f"{NETEX_NS}ElectricVehicleChargingEquipment",
     f"{NETEX_NS}availabilityStatus",
     f"{NETEX_NS}powerRating",
     f"{NETEX_NS}connectorStandard",
     f"{NETEX_NS}location",
 )
+
+# Full number of skos:Concepts the enriched EV-charging subset publishes.
+NETEX_CONCEPT_COUNT = 80
 
 
 def _count(store, sparql: str) -> int:
@@ -79,8 +84,8 @@ def test_netex_scheme_has_title(fetch_store):
     ), "NeTEx scheme missing rdfs:label on its collection page"
 
 
-def test_netex_items_list_five_concepts(fetch_store):
-    """The scheme's /items lists exactly the five curated skos:Concepts."""
+def test_netex_items_list_concepts(fetch_store):
+    """The scheme's /items lists every published skos:Concept, incl. the core anchors."""
     store = fetch_store(
         f"/catalogs/{CATALOG}/collections/{NETEX_SCHEME_CURIE}/items?limit=500"
     )
@@ -88,10 +93,10 @@ def test_netex_items_list_five_concepts(fetch_store):
         store,
         f"SELECT (COUNT(DISTINCT ?c) AS ?n) WHERE {{ ?c a <{SKOS}Concept> }}",
     )
-    assert n == len(NETEX_CONCEPTS), (
-        f"expected {len(NETEX_CONCEPTS)} NeTEx concepts, got {n}"
+    assert n == NETEX_CONCEPT_COUNT, (
+        f"expected {NETEX_CONCEPT_COUNT} NeTEx concepts, got {n}"
     )
-    for iri in NETEX_CONCEPTS:
+    for iri in NETEX_CORE_CONCEPTS:
         assert _ask(
             store, f"ASK {{ <{iri}> a <{SKOS}Concept> }}"
         ), f"NeTEx scheme missing concept {iri}"
