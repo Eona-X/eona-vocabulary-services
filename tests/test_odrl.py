@@ -32,6 +32,7 @@ OWL = "http://www.w3.org/2002/07/owl#"
 SKOS = "http://www.w3.org/2004/02/skos/core#"
 DCTERMS = "http://purl.org/dc/terms/"
 RDFS = "http://www.w3.org/2000/01/rdf-schema#"
+RDF_PROPERTY = "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property"
 
 ODRL_NS = "http://www.w3.org/ns/odrl/2/"
 ODRL_ONTOLOGY = ODRL_NS  # the owl:Ontology IRI equals the namespace
@@ -64,6 +65,12 @@ ODRL_ATTRIBUTES_SCHEME = "https://vocab.eona-x.eu/odrl-attributes"
 ODRL_ATTRIBUTES_CURIE = "eona:odrl-attributes"
 ODRL_ATTRIBUTE_COUNT = 57
 ODRL_SAMPLE_ATTRIBUTE = f"{ODRL_NS}action"
+
+# Attributes with a named ODRL-entity rdfs:domain are nested under that entity via
+# skos:broader/narrower; one sample pair (attribute -> entity).
+ODRL_NESTED_ATTRIBUTE_COUNT = 23
+ODRL_SAMPLE_NESTED_ATTRIBUTE = f"{ODRL_NS}inheritFrom"
+ODRL_SAMPLE_NESTED_ENTITY = f"{ODRL_NS}Policy"
 
 
 # --- live Oxigraph helpers (ontology / term / membership facts) ----------------
@@ -227,3 +234,22 @@ def test_odrl_attributes_collection(fetch_store):
     assert _ask(
         f'ASK {{ <{ODRL_SAMPLE_ATTRIBUTE}> <{DCTERMS}type> "Attribute" }}'
     ), f"{ODRL_SAMPLE_ATTRIBUTE} not tagged dcterms:type Attribute"
+
+
+def test_odrl_named_domain_attributes_nested_under_entities():
+    """Attributes with a named ODRL-entity domain nest under it via broader/narrower."""
+    n = int(
+        _select(
+            f"SELECT (COUNT(DISTINCT ?p) AS ?n) WHERE {{ "
+            f"?p a <{RDF_PROPERTY}> , <{SKOS}Concept> ; <{SKOS}broader> ?e . "
+            f"?e a <{OWL}Class> , <{SKOS}Concept> }}"
+        )[0]["n"]["value"]
+    )
+    assert n == ODRL_NESTED_ATTRIBUTE_COUNT, (
+        f"expected {ODRL_NESTED_ATTRIBUTE_COUNT} nested ODRL attributes, got {n}"
+    )
+    # The relation is asserted in both directions (broader + inverse narrower).
+    assert _ask(
+        f"ASK {{ <{ODRL_SAMPLE_NESTED_ATTRIBUTE}> <{SKOS}broader> <{ODRL_SAMPLE_NESTED_ENTITY}> . "
+        f"<{ODRL_SAMPLE_NESTED_ENTITY}> <{SKOS}narrower> <{ODRL_SAMPLE_NESTED_ATTRIBUTE}> }}"
+    ), "sample attribute not nested under its entity in both directions"

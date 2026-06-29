@@ -225,6 +225,33 @@ def classify_entities_and_attributes(
         LOG.info("classified ODRL %ss into %s", label.lower(), scheme)
 
 
+def nest_attributes_under_entities(base: str, graph_iri: str) -> None:
+    """Nest attributes under their entity via skos:broader/narrower (netex style).
+
+    An ODRL property whose rdfs:domain is a named ODRL class (an entity) is linked
+    skos:broader that entity, and the entity skos:narrower the property, so Prez
+    renders attributes beneath the entity they belong to. Restricting the domain
+    to a class that is itself a skos:Concept naturally excludes ODRL's blank-node
+    union domains, so only cleanly-attributable properties are nested. Scoped to
+    the ODRL graph and idempotent (the asset PUT replaces the graph each run).
+    """
+    owl_class = "http://www.w3.org/2002/07/owl#Class"
+    rdf_property = "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property"
+    skos_concept = "http://www.w3.org/2004/02/skos/core#Concept"
+    skos_broader = "http://www.w3.org/2004/02/skos/core#broader"
+    skos_narrower = "http://www.w3.org/2004/02/skos/core#narrower"
+    rdfs_domain = "http://www.w3.org/2000/01/rdf-schema#domain"
+    sparql_update(
+        base,
+        f"INSERT {{ GRAPH <{graph_iri}> {{ "
+        f"?p <{skos_broader}> ?d . ?d <{skos_narrower}> ?p }} }} "
+        f"WHERE {{ GRAPH <{graph_iri}> {{ "
+        f"?p a <{rdf_property}> , <{skos_concept}> ; <{rdfs_domain}> ?d . "
+        f"?d a <{owl_class}> , <{skos_concept}> }} }}",
+    )
+    LOG.info("nested named-domain ODRL attributes under their entities")
+
+
 def all_named_graphs(base: str) -> tuple[str, ...]:
     """Every non-empty named graph currently in the store."""
     q = "SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }"
@@ -283,6 +310,7 @@ def main() -> int:
     classify_entities_and_attributes(
         OXIGRAPH_BASE, ODRL_GRAPH, ODRL_ENTITIES_SCHEME, ODRL_ATTRIBUTES_SCHEME
     )
+    nest_attributes_under_entities(OXIGRAPH_BASE, ODRL_GRAPH)
 
     rebuild_default_graph(OXIGRAPH_BASE)
     LOG.info("default graph now holds %d triples", default_graph_size(OXIGRAPH_BASE))
