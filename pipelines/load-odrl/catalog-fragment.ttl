@@ -1,0 +1,35 @@
+# Catalog fragment for the W3C ODRL 2.2 vocabulary.
+#
+# This does NOT redefine the whole catalog — the mobility pipeline's catalog.ttl
+# already declares eona:catalog (dcat:Catalog) with its title/description. This
+# fragment only MERGES additional triples into that single shared catalog via the
+# default-graph union (rebuild_default_graph unions ALL named graphs):
+#   - one extra dcterms:hasPart edge pointing at the ODRL ontology, and
+#   - the ontology's dcat:Resource title/label so Prez renders it as a member, and
+#   - the odrl: vann prefix binding for Prez curie routing.
+# Loaded (local=True) into its own named graph:
+#   https://vocab.eona-x.eu/catalog/odrl
+
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix eona: <https://vocab.eona-x.eu/> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+
+# Prefix binding for Prez curie routing (so odrl:Policy resolves).
+# Prez expects vann declarations on blank-node subjects, not the namespace IRI.
+[] vann:preferredNamespacePrefix "odrl" ;
+    vann:preferredNamespaceUri "http://www.w3.org/ns/odrl/2/" .
+
+# Merge the ODRL ontology into the shared catalog as an additional member.
+eona:catalog dcterms:hasPart <http://www.w3.org/ns/odrl/2/> .
+
+# Type as a dcat:Resource + display title/label so Prez surfaces it as a member.
+# The ontology graph already declares this IRI as owl:Ontology; these triples
+# union with it, so the same node is both an ontology and a catalog resource page.
+<http://www.w3.org/ns/odrl/2/> a dcat:Resource ;
+    dcterms:identifier "odrl" ;
+    dcterms:title "ODRL Version 2.2" ;
+    rdfs:label "ODRL Version 2.2" ;
+    dcterms:description "The Open Digital Rights Language (ODRL): W3C Recommendation vocabulary for expressing permissions, prohibitions, and obligations (policies) over digital assets." .

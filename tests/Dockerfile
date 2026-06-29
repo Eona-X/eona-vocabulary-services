@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY conftest.py test_vocabulary_browser.py test_datex_ii.py test_netex.py test_crosswalk.py ./
+COPY conftest.py test_vocabulary_browser.py test_datex_ii.py test_netex.py test_crosswalk.py test_odrl.py ./
 
 # -p no:cacheprefer clean runs in an ephemeral container; -v for readable output.
 CMD ["pytest", "-v", "-p", "no:cacheprovider", "--color=yes"]
