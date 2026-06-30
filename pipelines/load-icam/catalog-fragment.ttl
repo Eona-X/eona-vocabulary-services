@@ -1,0 +1,79 @@
+# Catalog fragment for the Gaia-X ICAM (Identity, Credential & Access Management)
+# semantic model.
+#
+# This does NOT redefine the whole catalog — the mobility pipeline's catalog.ttl
+# already declares eona:catalog (dcat:Catalog) with its title/description. This
+# fragment only MERGES additional triples into that single shared catalog via the
+# default-graph union (rebuild_default_graph unions ALL named graphs):
+#   - dcterms:hasPart edges to each ICAM vocabulary's ConceptScheme,
+#   - each scheme's title/label/description so Prez renders it as a collection, and
+#   - the vann prefix bindings (gx, did, cred, sec, dpv) for Prez curie routing.
+# Loaded (local) into its own named graph: https://vocab.eona-x.eu/catalog/icam
+#
+# Why separate eona: scheme IRIs (not the source ontology IRIs): the source IRIs
+# use the namespace itself (e.g. https://w3id.org/gaia-x/development#), whose only
+# curie is the empty-localname form Prez cannot route as a collection. The
+# browsable schemes therefore live at clean eona: IRIs; load.py links each
+# vocabulary's skos:Concepts to them via skos:inScheme so Prez lists them as items.
+#
+# ODRL — the usage/access-policy half of the ICAM model — is already published by
+# load-odrl (eona:odrl) and is intentionally not duplicated here.
+
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix eona: <https://vocab.eona-x.eu/> .
+
+# Prefix bindings for Prez curie routing (so gx:LegalParticipant, did:..., etc.
+# resolve on term pages). Prez expects vann declarations on blank-node subjects.
+[] vann:preferredNamespacePrefix "gx" ;
+    vann:preferredNamespaceUri "https://w3id.org/gaia-x/development#" .
+[] vann:preferredNamespacePrefix "did" ;
+    vann:preferredNamespaceUri "https://www.w3.org/ns/did#" .
+[] vann:preferredNamespacePrefix "cred" ;
+    vann:preferredNamespaceUri "https://www.w3.org/2018/credentials#" .
+[] vann:preferredNamespacePrefix "sec" ;
+    vann:preferredNamespaceUri "https://w3id.org/security#" .
+[] vann:preferredNamespacePrefix "dpv" ;
+    vann:preferredNamespaceUri "https://w3id.org/dpv#" .
+
+# Merge the ICAM vocabulary schemes into the shared catalog as additional members.
+eona:catalog dcterms:hasPart eona:gaia-x , eona:did , eona:vc , eona:security , eona:dpv .
+
+# Browsable ConceptSchemes. The source vocabularies' terms are typed skos:Concept
+# and linked here via skos:inScheme by the loader, so Prez lists them as items.
+eona:gaia-x a skos:ConceptScheme ;
+    dcterms:identifier "gaia-x" ;
+    dcterms:title "Gaia-X Ontology (ICAM)" ;
+    rdfs:label "Gaia-X Ontology (ICAM)" ;
+    dcterms:description "The Gaia-X ontology underpinning the Gaia-X Identity, Credential & Access Management (ICAM) semantic model: participants, legal/natural persons, trust anchors, credentials and trust framework terms." ;
+    rdfs:seeAlso <https://w3id.org/gaia-x/development#> .
+
+eona:did a skos:ConceptScheme ;
+    dcterms:identifier "did" ;
+    dcterms:title "W3C Decentralized Identifiers (DID)" ;
+    rdfs:label "W3C Decentralized Identifiers (DID)" ;
+    dcterms:description "The W3C DID vocabulary: DID documents, verification methods, verification relationships and service endpoints — the identity layer of the ICAM model." ;
+    rdfs:seeAlso <https://www.w3.org/ns/did#> .
+
+eona:vc a skos:ConceptScheme ;
+    dcterms:identifier "vc" ;
+    dcterms:title "W3C Verifiable Credentials" ;
+    rdfs:label "W3C Verifiable Credentials" ;
+    dcterms:description "The W3C Verifiable Credentials Data Model vocabulary: credentials, presentations, issuers, subjects, status and evidence — the credential layer of the ICAM model." ;
+    rdfs:seeAlso <https://www.w3.org/2018/credentials#> .
+
+eona:security a skos:ConceptScheme ;
+    dcterms:identifier "security" ;
+    dcterms:title "W3C Security / Data Integrity" ;
+    rdfs:label "W3C Security / Data Integrity" ;
+    dcterms:description "The W3C Security vocabulary: cryptographic proofs, keys, and data-integrity methods that secure Verifiable Credentials in the ICAM model." ;
+    rdfs:seeAlso <https://w3id.org/security#> .
+
+eona:dpv a skos:ConceptScheme ;
+    dcterms:identifier "dpv" ;
+    dcterms:title "Data Privacy Vocabulary (DPV)" ;
+    rdfs:label "Data Privacy Vocabulary (DPV)" ;
+    dcterms:description "The DPVCG Data Privacy Vocabulary: personal-data processing purposes, legal bases, processing categories and entities — the privacy/access-governance facet of the ICAM model." ;
+    rdfs:seeAlso <https://w3id.org/dpv#> .
