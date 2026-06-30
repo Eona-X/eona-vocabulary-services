@@ -68,7 +68,12 @@ data producers and consumers share the same semantics by construction.
 # Clone and run
 git clone <this-repo>
 cd eona_vocabulary_services
+docker compose up -d --build
 ```
+
+See the [Startup Guide](./docs/startup-guide.md) for prerequisites, the full
+service/port layout, verification steps, running the tests, and
+troubleshooting.
 
 ## Documentation
 

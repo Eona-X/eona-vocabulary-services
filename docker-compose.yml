@@ -125,6 +125,56 @@ services:
       OXIGRAPH_BASE: "http://oxigraph:7878"
       READY_TIMEOUT_S: "120"
 
+  # One-shot loader: PUTs the W3C ODRL 2.2 vocabulary (OWL ontology) into its own
+  # Oxigraph named graph, then rebuilds the default graph as the union of ALL named
+  # graphs. Chained AFTER the crosswalk loader (service_completed_successfully) so it
+  # runs sequentially as the new tail. ODRL is independent of the EV-charging chain;
+  # the union rebuild is order-independent and idempotent, so it adds ODRL on top of
+  # mobility + DATEX II + NeTEx + crosswalk without clobbering them. Exits 0 on
+  # success; "restart: no" keeps it from looping.
+  loader-odrl:
+    build:
+      context: ./pipelines/load-odrl
+    image: eona/loader-odrl:dev
+    container_name: eona-loader-odrl
+    restart: "no"
+    depends_on:
+      oxigraph:
+        condition: service_started
+      loader-crosswalk-netex-datex:
+        condition: service_completed_successfully
+    environment:
+      OXIGRAPH_BASE: "http://oxigraph:7878"
+      READY_TIMEOUT_S: "120"
+
+  # One-shot loader: fetches the Gaia-X ICAM (Identity, Credential & Access
+  # Management) semantic-model vocabularies — the Gaia-X ontology plus W3C DID,
+  # Verifiable Credentials, Security/Data-Integrity, and the DPV — from their
+  # canonical IRIs, PUTs each into its own Oxigraph named graph, applies the SKOS
+  # scaffolding Prez needs to browse them, then rebuilds the default graph as the
+  # union of ALL named graphs. Chained AFTER the ODRL loader
+  # (service_completed_successfully) so it runs sequentially as the new tail; ODRL
+  # is the usage/access-policy half of ICAM and is loaded by its own sibling. The
+  # union rebuild is order-independent and idempotent, so it adds ICAM on top of
+  # mobility + DATEX II + NeTEx + crosswalk + ODRL without clobbering them. Needs
+  # network egress to fetch the vocabularies. Exits 0 on success; "restart: no"
+  # keeps it from looping.
+  loader-icam:
+    build:
+      context: ./pipelines/load-icam
+    image: eona/loader-icam:dev
+    container_name: eona-loader-icam
+    restart: "no"
+    depends_on:
+      oxigraph:
+        condition: service_started
+      loader-odrl:
+        condition: service_completed_successfully
+    environment:
+      OXIGRAPH_BASE: "http://oxigraph:7878"
+      READY_TIMEOUT_S: "120"
+      HTTP_TIMEOUT_S: "180"
+
   # Prez — read-only Linked Data API + HTML explorer driven by SPARQL + profiles.
   # ADR-005 fasttrack: provides catalog / vocabulary / concept / class pages and
   # HTML/RDF content negotiation out of the box, pointing at Oxigraph.
@@ -142,7 +192,7 @@ services:
     depends_on:
       oxigraph:
         condition: service_started
-      loader-crosswalk-netex-datex:
+      loader-icam:
         condition: service_completed_successfully
     ports:
       - "8000:8000"
