@@ -1,0 +1,63 @@
+# Hub-curated RDF subset of the DATEX II EnergyInfrastructure model.
+#
+# DATEX II is published natively as XML Schema (XSD) — there is no clean,
+# canonical RDF/SKOS serialisation of its data model to mirror. The EONA-X
+# vocabulary hub therefore curates a small SKOS ConceptScheme covering the
+# EnergyInfrastructure EV-charging (IRVE) terms the EMDS demo needs, modelled
+# so it is both browsable in Prez and alignable by the later crosswalk (#446).
+#
+# Loaded (local=True) into its own named graph:
+#   https://vocab.eona-x.eu/datex-ii
+# The scheme IRI doubles as the OGC Records collection so Prez lists the
+# concepts below as `items` under it.
+
+@prefix datex: <https://vocab.eona-x.eu/datex-ii/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# --- Ontology header: version + provenance -------------------------------
+<https://vocab.eona-x.eu/datex-ii> a owl:Ontology ;
+    dcterms:title "DATEX II EnergyInfrastructure — EV-charging subset (EONA-X hub-curated)" ;
+    dcterms:description "Hub-curated RDF subset of the DATEX II EnergyInfrastructure model, scoped to EV charging for the EMDS demo." ;
+    dcterms:source "DATEX II EnergyInfrastructure publication (https://datex2.eu/) — natively XSD; this is a curated SKOS rendering." ;
+    dcterms:creator "EONA-X Vocabulary Hub" ;
+    dcterms:created "2026-06-22"^^xsd:date ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:label "DATEX II EnergyInfrastructure — EV-charging subset" .
+
+# --- ConceptScheme --------------------------------------------------------
+datex:energy-infrastructure a skos:ConceptScheme ;
+    dcterms:title "DATEX II — EnergyInfrastructure (EV-charging subset)" ;
+    rdfs:label "DATEX II — EnergyInfrastructure (EV-charging subset)" ;
+    dcterms:description "EV-charging (IRVE) terms curated from the DATEX II EnergyInfrastructure model for the EMDS demo." ;
+    skos:hasTopConcept datex:ElectricVehicleChargingPoint .
+
+# --- Concepts -------------------------------------------------------------
+datex:ElectricVehicleChargingPoint a skos:Concept ;
+    skos:inScheme datex:energy-infrastructure ;
+    skos:topConceptOf datex:energy-infrastructure ;
+    skos:prefLabel "Electric Vehicle Charging Point"@en ;
+    skos:definition "A point at which an electric vehicle can be connected to charge its battery." .
+
+datex:status a skos:Concept ;
+    skos:inScheme datex:energy-infrastructure ;
+    skos:prefLabel "Charging point status"@en ;
+    skos:definition "Operational status of an electric vehicle charging point (e.g. available, occupied, out of service)." .
+
+datex:power a skos:Concept ;
+    skos:inScheme datex:energy-infrastructure ;
+    skos:prefLabel "Rated power (kW)"@en ;
+    skos:definition "The rated electrical power of the charging point, expressed in kilowatts." .
+
+datex:connectorType a skos:Concept ;
+    skos:inScheme datex:energy-infrastructure ;
+    skos:prefLabel "Connector type"@en ;
+    skos:definition "The type of physical connector offered by the charging point (e.g. Type 2, CCS, CHAdeMO)." .
+
+datex:location a skos:Concept ;
+    skos:inScheme datex:energy-infrastructure ;
+    skos:prefLabel "Location (latitude/longitude)"@en ;
+    skos:definition "The geographic location of the charging point, expressed as latitude and longitude coordinates." .

@@ -1,0 +1,110 @@
+# Hub-curated NeTEx <-> DATEX II crosswalk (alignment graph) for the EV-charging
+# (IRVE) domain — the EMDS demo "passerelle" (demo point C, issue #446).
+#
+# This graph holds ONLY alignment statements between the existing DATEX II
+# (#433) and NeTEx (#445) EV-charging concepts. It does NOT redefine those
+# concepts — they live in the datex/netex named graphs loaded by the sibling
+# pipelines; here we only reference their IRIs.
+#
+# Loaded (local=True) into its own named graph:
+#   https://vocab.eona-x.eu/alignments/netex-datex-ii
+#
+# For each of the 5 concept pairs we assert a SKOS match triple in BOTH
+# directions (SKOS match properties are symmetric; the reverse is asserted
+# explicitly for robustness so plain — non-inferencing — SPARQL resolves either
+# way). Each mapping carries per-mapping provenance + a closeness rationale via
+# RDF reification (rdf:Statement). A graph-level alignment resource node carries
+# dataset-level provenance and links back to the two schemes.
+
+@prefix align: <https://vocab.eona-x.eu/alignments/> .
+@prefix datex: <https://vocab.eona-x.eu/datex-ii/> .
+@prefix netex: <https://vocab.eona-x.eu/netex/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix void: <http://rdfs.org/ns/void#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# === Graph-level provenance: the alignment resource ========================
+# Typed dcat:Resource so Prez can surface it as a member of eona:catalog, and
+# also void:Linkset (it is a set of links between two datasets) + skos:Collection.
+<https://vocab.eona-x.eu/alignments/netex-datex-ii>
+    a dcat:Resource , void:Linkset , skos:Collection ;
+    dcterms:identifier "netex-datex-ii" ;
+    dcterms:title "NeTEx ↔ DATEX II crosswalk (EV-charging)" ;
+    rdfs:label "NeTEx ↔ DATEX II crosswalk (EV-charging)" ;
+    dcterms:description "Hub-curated EV-charging (IRVE) crosswalk for the EMDS demo: SKOS alignment between the DATEX II EnergyInfrastructure subset (#433) and the NeTEx/Transmodel-style subset (#445), so a term in one vocabulary resolves to its counterpart in the other." ;
+    dcterms:created "2026-06-22"^^xsd:date ;
+    dcterms:creator "EONA-X Vocabulary Hub" ;
+    dcterms:source "Hub-curated EV-charging crosswalk for the EMDS demo (demo point C); not derived from an upstream NeTEx/DATEX II distribution — DATEX II and NeTEx are published natively as XSD and carry no canonical cross-standard SKOS mapping." ;
+    void:linkPredicate skos:exactMatch , skos:closeMatch ;
+    rdfs:seeAlso <https://vocab.eona-x.eu/datex-ii/energy-infrastructure> ,
+                 <https://vocab.eona-x.eu/netex/ev-charging> .
+
+# === The 5 alignment mappings (both directions) ============================
+# Pair 1: charging point/equipment — point vs equipment, hence closeMatch.
+datex:ElectricVehicleChargingPoint skos:closeMatch netex:ElectricVehicleChargingEquipment .
+netex:ElectricVehicleChargingEquipment skos:closeMatch datex:ElectricVehicleChargingPoint .
+
+# Pair 2: status — both name operational availability, hence closeMatch.
+datex:status skos:closeMatch netex:availabilityStatus .
+netex:availabilityStatus skos:closeMatch datex:status .
+
+# Pair 3: rated power (kW) — same quantity/units, hence exactMatch.
+datex:power skos:exactMatch netex:powerRating .
+netex:powerRating skos:exactMatch datex:power .
+
+# Pair 4: connector — "type" vs "standard" framing, hence closeMatch.
+datex:connectorType skos:closeMatch netex:connectorStandard .
+netex:connectorStandard skos:closeMatch datex:connectorType .
+
+# Pair 5: location — same geographic concept, hence exactMatch.
+datex:location skos:exactMatch netex:location .
+netex:location skos:exactMatch datex:location .
+
+# === Per-mapping provenance + closeness rationale (RDF reification) =========
+# One rdf:Statement per pair (reifying the DATEX II -> NeTEx direction), with
+# skos:note (closeness rationale), dcterms:source and dcterms:created. Reification
+# is the most Oxigraph/Prez-compatible way to annotate a triple.
+
+align:map-charging-point a rdf:Statement ;
+    rdf:subject datex:ElectricVehicleChargingPoint ;
+    rdf:predicate skos:closeMatch ;
+    rdf:object netex:ElectricVehicleChargingEquipment ;
+    skos:note "closeMatch, not exactMatch: DATEX II models the single charging *point* whereas NeTEx models the charging *equipment* (the physical unit, which may expose several points); the concepts overlap closely but are not strictly equivalent." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-22"^^xsd:date .
+
+align:map-status a rdf:Statement ;
+    rdf:subject datex:status ;
+    rdf:predicate skos:closeMatch ;
+    rdf:object netex:availabilityStatus ;
+    skos:note "closeMatch: both denote the operational availability status of the charging facility; DATEX II's status enumeration and NeTEx's availabilityStatus are not guaranteed value-for-value identical, so close rather than exact." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-22"^^xsd:date .
+
+align:map-power a rdf:Statement ;
+    rdf:subject datex:power ;
+    rdf:predicate skos:exactMatch ;
+    rdf:object netex:powerRating ;
+    skos:note "exactMatch: both denote the rated electrical power of the charging facility in kilowatts (kW); same quantity and units, interchangeable." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-22"^^xsd:date .
+
+align:map-connector a rdf:Statement ;
+    rdf:subject datex:connectorType ;
+    rdf:predicate skos:closeMatch ;
+    rdf:object netex:connectorStandard ;
+    skos:note "closeMatch: DATEX II frames the connector as a 'type' and NeTEx as a 'standard'; the underlying enumerations (Type 2, CCS, CHAdeMO, ...) overlap heavily but the framings/value sets are not asserted identical, so close rather than exact." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-22"^^xsd:date .
+
+align:map-location a rdf:Statement ;
+    rdf:subject datex:location ;
+    rdf:predicate skos:exactMatch ;
+    rdf:object netex:location ;
+    skos:note "exactMatch: both denote the geographic location of the charging facility (latitude/longitude resp. Transmodel Point/Location); the same real-world concept, interchangeable." ;
+    dcterms:source "EONA-X Vocabulary Hub — EV-charging crosswalk (EMDS demo, #446)" ;
+    dcterms:created "2026-06-22"^^xsd:date .
