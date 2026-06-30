@@ -174,6 +174,26 @@ def sparql_update(base: str, update: str) -> None:
         )
 
 
+def add_skos_pref_labels(base: str, graph_iri: str) -> None:
+    """Mirror rdfs:label to skos:prefLabel for every ODRL concept.
+
+    ODRL labels its terms with rdfs:label, but Prez's concept-hierarchy query
+    selects (and orders) top concepts by skos:prefLabel — without it the hierarchy
+    / member tree renders empty even though the flat items list is populated. Copy
+    each concept's rdfs:label to skos:prefLabel (language tags preserved). Scoped to
+    the ODRL graph; idempotent (the asset PUT replaces the graph each run).
+    """
+    skos_pref_label = "http://www.w3.org/2004/02/skos/core#prefLabel"
+    skos_concept = "http://www.w3.org/2004/02/skos/core#Concept"
+    rdfs_label = "http://www.w3.org/2000/01/rdf-schema#label"
+    sparql_update(
+        base,
+        f"INSERT {{ GRAPH <{graph_iri}> {{ ?c <{skos_pref_label}> ?l }} }} "
+        f"WHERE {{ GRAPH <{graph_iri}> {{ ?c a <{skos_concept}> ; <{rdfs_label}> ?l }} }}",
+    )
+    LOG.info("mirrored rdfs:label -> skos:prefLabel for ODRL concepts")
+
+
 def link_concepts_to_scheme(base: str, graph_iri: str, scheme_iri: str) -> int:
     """Add skos:inScheme <scheme> to every skos:Concept in the ODRL graph.
 
@@ -252,6 +272,30 @@ def nest_attributes_under_entities(base: str, graph_iri: str) -> None:
     LOG.info("nested named-domain ODRL attributes under their entities")
 
 
+def mark_top_concepts(base: str, graph_iri: str, scheme_iris: tuple[str, ...]) -> None:
+    """Mark each scheme's roots as skos:topConceptOf / skos:hasTopConcept.
+
+    A concept is a top concept of a scheme when it is skos:inScheme it and has no
+    skos:broader that is also inScheme the same scheme. Prez needs these roots to
+    render a scheme's concept hierarchy — without them the tree/member view is
+    empty even though the flat /items list is populated. So entities (and any
+    un-nested term) become roots of the full scheme, the 23 nested attributes hang
+    under their entity, and the entity/attribute sub-schemes get their own roots.
+    Both directions are asserted. Scoped to the ODRL graph; idempotent (the asset
+    PUT replaces the graph each run).
+    """
+    skos = "http://www.w3.org/2004/02/skos/core#"
+    for scheme in scheme_iris:
+        sparql_update(
+            base,
+            f"INSERT {{ GRAPH <{graph_iri}> {{ "
+            f"?c <{skos}topConceptOf> <{scheme}> . <{scheme}> <{skos}hasTopConcept> ?c }} }} "
+            f"WHERE {{ GRAPH <{graph_iri}> {{ ?c <{skos}inScheme> <{scheme}> . "
+            f"FILTER NOT EXISTS {{ ?c <{skos}broader> ?b . ?b <{skos}inScheme> <{scheme}> }} }} }}",
+        )
+        LOG.info("marked top concepts for scheme %s", scheme)
+
+
 def all_named_graphs(base: str) -> tuple[str, ...]:
     """Every non-empty named graph currently in the store."""
     q = "SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }"
@@ -306,11 +350,17 @@ def main() -> int:
         count = graph_size(OXIGRAPH_BASE, asset.graph_iri)
         LOG.info("graph %s now holds %d triples", asset.graph_iri, count)
 
+    add_skos_pref_labels(OXIGRAPH_BASE, ODRL_GRAPH)
     link_concepts_to_scheme(OXIGRAPH_BASE, ODRL_GRAPH, ODRL_SCHEME)
     classify_entities_and_attributes(
         OXIGRAPH_BASE, ODRL_GRAPH, ODRL_ENTITIES_SCHEME, ODRL_ATTRIBUTES_SCHEME
     )
     nest_attributes_under_entities(OXIGRAPH_BASE, ODRL_GRAPH)
+    mark_top_concepts(
+        OXIGRAPH_BASE,
+        ODRL_GRAPH,
+        (ODRL_SCHEME, ODRL_ENTITIES_SCHEME, ODRL_ATTRIBUTES_SCHEME),
+    )
 
     rebuild_default_graph(OXIGRAPH_BASE)
     LOG.info("default graph now holds %d triples", default_graph_size(OXIGRAPH_BASE))
