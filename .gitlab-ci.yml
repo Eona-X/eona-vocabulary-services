@@ -1,0 +1,78 @@
+# GitLab CI: build the WIDOCO documentation site (pipelines/publish-widoco-docs)
+# as a downloadable artifact on merge requests and on the default branch, and
+# publish it to GitLab Pages from the default branch. The build logic is shared
+# with the GitHub Actions workflow via pipelines/publish-widoco-docs/build.sh.
+#
+# "Keep only the latest artifact" is GitLab's default behaviour: the artifacts of
+# the most recent successful pipeline per ref are locked and always kept
+# (Settings > CI/CD > Artifacts > "Keep artifacts from most recent successful
+# jobs", enabled by default). `expire_in` only governs superseded runs — set to
+# `never` on the default branch and `2 days` on merge requests below.
+
+# Run pipelines only for merge requests, the default branch, and manual (web)
+# runs. This also prevents duplicate branch+MR pipelines for the same push.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+stages:
+  - build
+  - deploy
+
+# Shared build definition (hidden template). Produces the public/ site artifact.
+.build_docs:
+  stage: build
+  image: eclipse-temurin:17-jdk
+  variables:
+    WIDOCO_VERSION: "1.4.25"
+    WIDOCO_JDK: "17"
+    OUT_DIR: "$CI_PROJECT_DIR/public"
+    GIT_DEPTH: "1"
+  cache:
+    key: "widoco-$WIDOCO_VERSION-jdk$WIDOCO_JDK"
+    paths:
+      - .widoco/
+  before_script:
+    # The temurin image is minimal; build.sh needs curl to fetch the WIDOCO jar.
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends curl ca-certificates
+  script:
+    - bash pipelines/publish-widoco-docs/build.sh
+  artifacts:
+    paths:
+      - public
+
+# Default branch: keep the latest artifact with no retention limit.
+build:docs:
+  extends: .build_docs
+  artifacts:
+    expire_in: never
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+
+# Merge requests: keep the latest artifact for 2 days.
+build:docs:mr:
+  extends: .build_docs
+  artifacts:
+    expire_in: 2 days
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+
+# Publish the default-branch build to GitLab Pages (reuses the artifact, no
+# rebuild). Merge-request builds are NOT deployed to Pages.
+pages:
+  stage: deploy
+  image: busybox:1.36
+  needs:
+    - job: build:docs
+      artifacts: true
+  script:
+    - echo "Publishing WIDOCO docs to GitLab Pages"
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

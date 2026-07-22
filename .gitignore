@@ -8,3 +8,7 @@ spikes/venv/
 spikes/.venv/
 __pycache__/
 *.pyc
+
+# WIDOCO docs pipeline: generated site + cached tool jar (regenerable)
+/public/
+.widoco/
