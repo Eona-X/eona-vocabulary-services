@@ -42,6 +42,18 @@ trim() {
   printf '%s' "$s"
 }
 
+json_escape() {
+  # Minimal JSON string escaping for the manifest fields (backslash, quote,
+  # control whitespace). Manifest values are plain prose, so this is sufficient.
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\t'/\\t}"
+  s="${s//$'\r'/}"
+  s="${s//$'\n'/\\n}"
+  printf '%s' "$s"
+}
+
 download() {
   # download <url> <dest>
   local url="$1" dest="$2"
@@ -72,6 +84,7 @@ mkdir -p "$OUT_DIR"
 
 # --- generate one doc set per manifest row ---------------------------------
 CARDS=""
+ITEMS=()   # JSON objects for ontologies.json (the Prez UI browser's selector)
 count=0
 while IFS='|' read -r slug title desc ont || [[ -n "${slug:-}" ]]; do
   slug="$(trim "${slug:-}")"
@@ -123,10 +136,38 @@ HTML
       <span class=\"go\">View documentation &rarr;</span>
     </a>
 "
+
+  # Machine-readable entry for the Prez UI ontology-browser selector. WIDOCO
+  # writes an expanded JSON-LD serialisation next to the HTML; record its path
+  # (relative to OUT_DIR / the served /docs root) so the browser can fetch it.
+  jsonld_rel="${slug}/ontology.jsonld"
+  if [[ -f "${OUT_DIR}/${jsonld_rel}" ]]; then
+    ITEMS+=("$(printf '{"slug":"%s","title":"%s","description":"%s","jsonld":"%s","html":"%s/"}' \
+      "$(json_escape "$slug")" "$(json_escape "$title")" "$(json_escape "$desc")" \
+      "$(json_escape "$jsonld_rel")" "$(json_escape "$slug")")")
+  else
+    log "warning: ${jsonld_rel} not generated; omitting '${slug}' from ontologies.json"
+  fi
+
   count=$((count + 1))
 done < "$MANIFEST"
 
 [[ "$count" -gt 0 ]] || die "manifest produced no ontologies"
+
+# --- machine-readable manifest (drives the Prez UI browser's selector) ------
+{
+  printf '{\n'
+  printf '  "generatedAt": "%s",\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+  printf '  "ontologies": [\n'
+  for i in "${!ITEMS[@]}"; do
+    sep=","
+    [[ "$i" -eq $((${#ITEMS[@]} - 1)) ]] && sep=""
+    printf '    %s%s\n' "${ITEMS[$i]}" "$sep"
+  done
+  printf '  ]\n'
+  printf '}\n'
+} > "${OUT_DIR}/ontologies.json"
+log "manifest: ${OUT_DIR#"$REPO_ROOT"/}/ontologies.json (${#ITEMS[@]} ontolog$([[ ${#ITEMS[@]} -eq 1 ]] && echo y || echo ies))"
 
 # --- landing page ----------------------------------------------------------
 built_at="$(date -u +'%Y-%m-%d %H:%M UTC')"

@@ -19,8 +19,17 @@ Currently documented (see [`manifest.tsv`](./manifest.tsv)):
 
 1. downloads the pinned WIDOCO jar once (cached under `.widoco/`),
 2. runs WIDOCO for every row in `manifest.tsv` into `public/<slug>/`
-   (flattening WIDOCO's nested `doc/` folder for clean URLs), and
-3. writes a landing page at `public/index.html` linking to each doc set.
+   (flattening WIDOCO's nested `doc/` folder for clean URLs),
+3. writes a landing page at `public/index.html` linking to each doc set, and
+4. writes a machine-readable manifest at `public/ontologies.json` listing each
+   ontology's `slug`, `title`, `description`, `jsonld` path and `html` path.
+
+`ontologies.json` is what drives the **Prez UI ontology browser** (`/ontologies`):
+that page fetches it to populate its selector, then loads the chosen ontology's
+`ontology.jsonld` and renders a browseable view of its classes, properties and
+individuals. The WIDOCO output is served to the UI at `/docs` (the `widoco` and
+`prez-ui` containers share it via a volume — see [`docker-compose.yml`](../../docker-compose.yml)),
+so the browser fetches `/docs/ontologies.json` and `/docs/<slug>/ontology.jsonld`.
 
 Both CI pipelines just call this script, so local builds and CI stay identical:
 

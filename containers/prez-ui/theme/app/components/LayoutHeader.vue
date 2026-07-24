@@ -16,6 +16,19 @@
                     </span>
                 </div>
             </NuxtLink>
+            <nav class="flex items-center gap-4 text-sm font-medium">
+                <NuxtLink to="/" class="text-tertiary-foreground/80 hover:text-accent">
+                    Home
+                </NuxtLink>
+                <NuxtLink to="/ontologies" class="text-tertiary-foreground/80 hover:text-accent">
+                    Ontology Browser
+                </NuxtLink>
+                <!-- Static WIDOCO docs are served by nginx at /docs, outside the SPA
+                     router, so use a plain anchor for a full navigation. -->
+                <a href="/docs/" class="text-tertiary-foreground/80 hover:text-accent">
+                    Docs
+                </a>
+            </nav>
         </div>
     </header>
 </template>
