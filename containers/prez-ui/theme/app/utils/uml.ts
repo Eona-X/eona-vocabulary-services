@@ -39,7 +39,14 @@ export interface UmlClassNode {
     prefix: string;
     /** pastel fill assigned per prefix (one colour per prefix) */
     color: string;
+    /** the class's description(s), for the highlight tooltip card */
+    description?: string;
+    /** full attribute list (the box shows at most MAX_ATTRS; the card shows all) */
     attributes: UmlAttribute[];
+    /** attributes beyond what the box renders, surfaced as a "+N more" line */
+    hiddenCount: number;
+    /** object properties leaving this class (the diagram's arrows), for the card */
+    associations: { name: string; target: string }[];
     // Layout box (filled by layout()).
     x: number;
     y: number;
@@ -139,7 +146,12 @@ export function buildUmlDiagram(model: OntologyModel): UmlDiagram {
                 anchor: t.anchor,
                 prefix: prefixOf(t.curie),
                 color: "",
+                description: t.descriptions.length
+                    ? t.descriptions.map((d) => d.value).join("\n\n")
+                    : undefined,
                 attributes: [],
+                hiddenCount: 0,
+                associations: [],
                 x: 0,
                 y: 0,
                 w: 0,
@@ -184,6 +196,7 @@ export function buildUmlDiagram(model: OntologyModel): UmlDiagram {
                     // Directed association to each diagrammed range class.
                     for (const r of classRanges) {
                         addEdge({ kind: "association", source: d.iri, target: r.iri, label: t.label });
+                        classes.get(d.iri)!.associations.push({ name: t.label, target: r.label });
                     }
                 } else {
                     classes.get(d.iri)!.attributes.push({ name: t.label, type: typeLabel, display: "" });
@@ -194,11 +207,12 @@ export function buildUmlDiagram(model: OntologyModel): UmlDiagram {
 
     for (const node of classes.values()) {
         node.attributes.sort((a, b) => a.name.localeCompare(b.name));
-        if (node.attributes.length > MAX_ATTRS) {
-            const extra = node.attributes.length - (MAX_ATTRS - 1);
-            node.attributes = node.attributes.slice(0, MAX_ATTRS - 1);
-            node.attributes.push({ name: `+${extra} more`, display: "" });
-        }
+        // Keep the full list (the tooltip card shows it); the box caps its own.
+        node.hiddenCount = Math.max(0, node.attributes.length - MAX_ATTRS);
+        const seen = new Set<string>();
+        node.associations = node.associations
+            .filter((a) => (seen.has(a.name + "|" + a.target) ? false : (seen.add(a.name + "|" + a.target), true)))
+            .sort((a, b) => a.name.localeCompare(b.name));
     }
 
     const nodes = [...classes.values()];
@@ -214,16 +228,22 @@ export function buildUmlDiagram(model: OntologyModel): UmlDiagram {
     return { nodes, edges, width, height };
 }
 
-const attrText = (a: UmlAttribute): string => (a.type ? `${a.name}: ${a.type}` : a.name);
+export const attrText = (a: UmlAttribute): string => (a.type ? `${a.name}: ${a.type}` : a.name);
+
+/** Attributes the box renders (the rest are summarised as a "+N more" line). */
+export function boxAttributes(n: UmlClassNode): UmlAttribute[] {
+    return n.hiddenCount ? n.attributes.slice(0, MAX_ATTRS) : n.attributes;
+}
 
 function sizeNodes(nodes: UmlClassNode[]): void {
     for (const n of nodes) {
+        const shown = boxAttributes(n);
         let w = textWidth(n.label, 13, true);
-        for (const a of n.attributes) w = Math.max(w, textWidth(attrText(a), ATTR_FS));
+        for (const a of shown) w = Math.max(w, textWidth(attrText(a), ATTR_FS));
         n.w = clamp(Math.ceil(w) + 2 * PAD_X, MIN_W, MAX_W);
         for (const a of n.attributes) a.display = clip(attrText(a), n.w);
-        const body = n.attributes.length ? n.attributes.length * ATTR_H + 8 : 8;
-        n.h = HEADER_H + body;
+        const rows = shown.length + (n.hiddenCount ? 1 : 0);
+        n.h = HEADER_H + (rows ? rows * ATTR_H + 8 : 8);
     }
 }
 

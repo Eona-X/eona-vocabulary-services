@@ -10,9 +10,9 @@
   active / related / dimmed styling. Rendered inside an <svg>, so it is a <g>.
 -->
 <script setup lang="ts">
-import type { UmlClassNode } from "~/utils/uml";
+import { type UmlClassNode, boxAttributes } from "~/utils/uml";
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         node: UmlClassNode;
         state?: "normal" | "active" | "related" | "dimmed";
@@ -21,6 +21,9 @@ withDefaults(
 );
 
 const emit = defineEmits<{ toggle: [] }>();
+
+// Attributes the box draws; extras are summarised by a trailing "+N more" line.
+const shownAttrs = computed(() => boxAttributes(props.node));
 </script>
 
 <template>
@@ -64,13 +67,20 @@ const emit = defineEmits<{ toggle: [] }>();
         />
         <!-- attributes -->
         <text
-            v-for="(attr, i) in node.attributes"
+            v-for="(attr, i) in shownAttrs"
             :key="i"
             :x="node.x + 10"
             :y="node.y + 28 + 14 + i * 18"
             class="uml-attr"
             font-size="12"
         ><title>{{ attr.type ? `${attr.name}: ${attr.type}` : attr.name }}</title>{{ attr.display }}</text>
+        <text
+            v-if="node.hiddenCount"
+            :x="node.x + 10"
+            :y="node.y + 28 + 14 + shownAttrs.length * 18"
+            class="uml-attr uml-more"
+            font-size="12"
+        >+{{ node.hiddenCount }} more…</text>
 
         <!-- open the class's term card (does not toggle the highlight) -->
         <a
@@ -116,6 +126,10 @@ const emit = defineEmits<{ toggle: [] }>();
 }
 .onto-uml-class .uml-divider {
     stroke: rgba(15, 23, 42, 0.2);
+}
+.onto-uml-class .uml-more {
+    fill: rgba(30, 41, 59, 0.7);
+    font-style: italic;
 }
 .onto-uml-class:hover .uml-box,
 .onto-uml-class.is-related .uml-box {

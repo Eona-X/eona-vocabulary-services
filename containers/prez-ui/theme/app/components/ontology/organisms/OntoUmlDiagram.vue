@@ -12,6 +12,7 @@ import type { OntologyModel } from "~/utils/ontology";
 import { buildUmlDiagram } from "~/utils/uml";
 import OntoUmlClass from "~/components/ontology/molecules/OntoUmlClass.vue";
 import OntoUmlEdge from "~/components/ontology/molecules/OntoUmlEdge.vue";
+import OntoUmlCard from "~/components/ontology/molecules/OntoUmlCard.vue";
 
 const props = defineProps<{
     model: OntologyModel;
@@ -75,6 +76,20 @@ function edgeState(edge: { source: string; target: string }, index: number): Edg
 function toggle(iri: string) {
     selected.value = selected.value === iri ? null : iri;
 }
+
+// The highlighted class and where to float its info card (beside the box, flipped
+// to the other side / clamped so it stays within the canvas).
+const CARD_W = 256; // matches OntoUmlCard's w-64
+const CARD_MAXH = 304; // matches its max-h
+const selectedNode = computed(() => diagram.value.nodes.find((n) => n.iri === selected.value) ?? null);
+const tooltipPos = computed(() => {
+    const n = selectedNode.value;
+    if (!n) return null;
+    const flipLeft = n.x + n.w + 12 + CARD_W > diagram.value.width;
+    const left = flipLeft ? Math.max(4, n.x - CARD_W - 12) : n.x + n.w + 12;
+    const top = Math.max(4, Math.min(n.y, diagram.value.height - CARD_MAXH));
+    return { left: `${left}px`, top: `${top}px` };
+});
 </script>
 
 <template>
@@ -143,6 +158,7 @@ function toggle(iri: string) {
             </div>
 
             <div class="overflow-x-auto rounded-lg border border-border bg-background p-2">
+              <div class="relative" :style="{ width: `${diagram.width}px`, height: `${diagram.height}px` }">
                 <svg
                     :viewBox="`0 0 ${diagram.width} ${diagram.height}`"
                     :width="diagram.width"
@@ -203,6 +219,16 @@ function toggle(iri: string) {
                         @toggle="toggle(node.iri)"
                     />
                 </svg>
+
+                <!-- info card shown while a class is highlighted -->
+                <div
+                    v-if="selectedNode && tooltipPos"
+                    class="pointer-events-none absolute z-10"
+                    :style="tooltipPos"
+                >
+                    <OntoUmlCard :node="selectedNode!" class="pointer-events-auto" />
+                </div>
+              </div>
             </div>
         </div>
     </section>
