@@ -205,6 +205,38 @@ services:
       LISTEN_PORT: "8000"
       LOG_LEVEL: "INFO"
 
+  # One-shot WIDOCO docs build. Runs the exact same
+  # pipelines/publish-widoco-docs/build.sh both CIs use (see that pipeline's
+  # README), generating static HTML documentation for the ODRL ontologies into
+  # the git-ignored ./public host directory — the script's default OUT_DIR. The
+  # prez-ui service mounts that same ./public directory under its nginx static
+  # root (see below), so the generated docs are published alongside the Prez
+  # explorer at http://localhost:3000/docs/ without a second web host.
+  #
+  # Uses the JDK image from the pipeline README's "no Java installed" recipe and
+  # installs curl once so build.sh can fetch — and cache under ./.widoco/ — the
+  # pinned WIDOCO jar (skipped when the jar is already cached on the host). The
+  # whole repo is mounted at /repo so the script can read the manifest, the
+  # source ontologies referenced by it, and the git SHA for the landing page,
+  # and write into /repo/public; mounting the repo (rather than ./public alone)
+  # keeps OUT_DIR a normal subdirectory so the script's `rm -rf "$OUT_DIR"`
+  # rebuild does not hit a busy bind-mount point. Exits 0 on success; "restart:
+  # no" keeps it from looping. Independent of the Oxigraph loader chain, so it
+  # runs in parallel with it.
+  widoco:
+    image: eclipse-temurin:17-jdk
+    container_name: eona-widoco
+    restart: "no"
+    working_dir: /repo
+    volumes:
+      - ./:/repo
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        apt-get update -qq \
+          && apt-get install -y -qq --no-install-recommends curl ca-certificates \
+          && bash pipelines/publish-widoco-docs/build.sh
+
   # Prez UI — Nuxt SPA built against the Prez API. Endpoint is baked at build
   # time (Nuxt static generation), so the browser talks to Prez on the host
   # port directly. Override the build arg if Prez is exposed elsewhere.
@@ -218,10 +250,26 @@ services:
     image: eona/prez-ui:dev
     container_name: eona-prez-ui
     restart: unless-stopped
+    # Gate on prez (data-backed API) and on the one-shot WIDOCO build finishing,
+    # so the ./public docs directory is populated before the UI starts serving
+    # it under /docs. The mount is live, so files would also appear as WIDOCO
+    # writes them, but completed_successfully makes /docs ready the moment the UI
+    # is up.
     depends_on:
-      - prez
+      prez:
+        condition: service_started
+      widoco:
+        condition: service_completed_successfully
     ports:
       - "3000:80"
+    volumes:
+      # Serve the WIDOCO-generated ontology docs as a subdirectory of the nginx
+      # static root that already holds the built Prez UI SPA. This is the same
+      # ./public host directory the `widoco` service writes to, mounted read-only
+      # (the UI only serves the docs; the pipeline owns writing them). nginx's
+      # SPA fallback (try_files $uri /index.html) still resolves these real files
+      # directly, so they serve at http://localhost:3000/docs/.
+      - ./public:/usr/share/nginx/html/docs:ro
 
   # Integration tests — pytest against the live Prez API, parsing responses with
   # pyoxigraph (same engine as the triplestore). Starts once both Prez and the UI

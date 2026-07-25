@@ -1,0 +1,12 @@
+# Ontologies documented by WIDOCO and published as static pages.
+#
+# One record per line, pipe-delimited (surrounding whitespace is trimmed):
+#
+#   slug | title | short description | ontology file (path relative to repo root)
+#
+# `slug` becomes the output sub-folder and URL path (public/<slug>/), so keep it
+# lowercase, hyphenated, and stable — changing it changes the published URL.
+# Lines starting with `#` and blank lines are ignored. Add a row to publish more.
+
+eonax-odrl-profile | Eona-X ODRL Profile | The supported subset of W3C ODRL 2.2 the Eona-X dataspace connectors bind and enforce, extended with three credential-claim constraint leftOperands. | pipelines/load-eonax-policy/eonax-odrl-profile.ttl
+odrl22 | W3C ODRL 2.2 Vocabulary | The Open Digital Rights Language (ODRL) 2.2 — the W3C Recommendation vocabulary for permissions, prohibitions and obligations. Bundled upstream copy. | pipelines/load-odrl/odrl.ttl

@@ -37,8 +37,33 @@ export default defineNuxtConfig({
     },
     vite: {
         plugins: [tailwindcss()],
-        optimizeDeps: {
-            include: ["@triply/yasgui"]
-        }
+    },
+    // SSG scope. This deployment is a static ontology-browsing site, not the full
+    // Prez UI, so we keep only the landing page and the OWL browser and prune every
+    // other base-layer route (search, object, the catch-all resource views,
+    // profiles, about, docs and — critically — /sparql). Pruning /sparql removes
+    // the only importer of @triply/yasgui, whose bundled jquery.dataTables CSS uses
+    // the legacy `*cursor` star-hack that LightningCSS refuses to minify; it was
+    // failing `pnpm generate`. See Eona-X/eona-vocabulary-services#5 (root cause
+    // upstream: RDFLib/prez-ui#263) tracking the YASGUI replacement.
+    hooks: {
+        "pages:extend"(pages) {
+            const keep = new Set(["/", "/ontologies"]);
+            const prune = (list: typeof pages) =>
+                list.filter((page) => {
+                    if (page.children) page.children = prune(page.children);
+                    return keep.has(page.path) || (page.children?.length ?? 0) > 0;
+                });
+            pages.splice(0, pages.length, ...prune(pages));
+        },
+    },
+    nitro: {
+        // Only these two routes are real SPA pages now. Don't crawl links — the
+        // header's "Docs" link points at the static /docs/ tree served by nginx,
+        // which is outside the Nuxt router and must not be prerendered.
+        prerender: {
+            crawlLinks: false,
+            routes: ["/", "/ontologies"],
+        },
     },
 });

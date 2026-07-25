@@ -1,0 +1,68 @@
+name: Publish WIDOCO docs
+
+# Build WIDOCO static HTML documentation for the ODRL ontologies and deploy it
+# to GitHub Pages. The build itself lives in pipelines/publish-widoco-docs/build.sh
+# (shared with the GitLab CI `pages` job); this workflow only provides the Java
+# toolchain, a jar cache, and the Pages upload/deploy plumbing.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pipelines/load-eonax-policy/eonax-odrl-profile.ttl'
+      - 'pipelines/load-odrl/odrl.ttl'
+      - 'pipelines/publish-widoco-docs/**'
+      - '.github/workflows/publish-widoco-docs.yml'
+  workflow_dispatch:
+
+# Least privilege + the tokens the Pages deploy needs.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One Pages deployment at a time; newer pushes supersede in-flight runs.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  WIDOCO_VERSION: '1.4.25'
+  WIDOCO_JDK: '17'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.WIDOCO_JDK }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.WIDOCO_JDK }}
+
+      - name: Cache WIDOCO jar
+        uses: actions/cache@v4
+        with:
+          path: .widoco
+          key: widoco-${{ env.WIDOCO_VERSION }}-jdk${{ env.WIDOCO_JDK }}
+
+      - name: Build documentation site
+        run: bash pipelines/publish-widoco-docs/build.sh
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
