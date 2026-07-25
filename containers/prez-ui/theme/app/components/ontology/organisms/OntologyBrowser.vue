@@ -12,6 +12,7 @@
 <script setup lang="ts">
 import type { OntologyModel, OntologySection } from "~/utils/ontology";
 import OntoSection from "~/components/ontology/organisms/OntoSection.vue";
+import OntoUmlDiagram from "~/components/ontology/organisms/OntoUmlDiagram.vue";
 import OntoAnnotation from "~/components/ontology/molecules/OntoAnnotation.vue";
 import OntoTermRef from "~/components/ontology/molecules/OntoTermRef.vue";
 import OntoBadge from "~/components/ontology/atoms/OntoBadge.vue";
@@ -117,6 +118,9 @@ const isOpen = (kind: string) => filtering.value || openMap[kind] === true;
                 </div>
             </dl>
         </header>
+
+        <!-- UML class diagram (between the ontology description and the filter) -->
+        <OntoUmlDiagram :model="model" />
 
         <!-- Filter + table of contents -->
         <div class="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
