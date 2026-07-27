@@ -205,9 +205,11 @@ services:
       LISTEN_PORT: "8000"
       LOG_LEVEL: "INFO"
 
-  # Prez UI — Nuxt SPA built against the Prez API. Endpoint is baked at build
-  # time (Nuxt static generation), so the browser talks to Prez on the host
-  # port directly. Override the build arg if Prez is exposed elsewhere.
+  # Prez UI — Nuxt SPA built against the Prez API. Builds the vendored project
+  # under containers/prez-ui/app (create-prez-app scaffold + EONA-X overlay,
+  # under version control). Endpoint is baked at build time (Nuxt static
+  # generation), so the browser talks to Prez on the host port directly.
+  # Override the build arg if Prez is exposed elsewhere.
   prez-ui:
     build:
       context: ./containers/prez-ui
